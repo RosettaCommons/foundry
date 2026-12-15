@@ -77,9 +77,13 @@ jobs:
           failed=0
           for wf in test.yaml test_integration.yaml lint_production.yaml; do
             # Latest push-triggered run of this workflow on exactly this commit.
-            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$GITHUB_SHA&event=push&per_page=1" \
-              --jq '.workflow_runs[0] // empty | "\(.status) \(.conclusion // "none") \(.html_url)"')
-            if [ -z "$run" ]; then
+            # Inside `if`, an API error (rate limit, renamed workflow) does not
+            # trip bash -e: it is reported like any other failed check, so it
+            # blocks a tag run but only warns on PR and branch runs.
+            if ! run=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/runs?head_sha=$GITHUB_SHA&event=push&per_page=1" \
+              --jq '.workflow_runs[0] // empty | "\(.status) \(.conclusion // "none") \(.html_url)"'); then
+              msg="$wf: could not query its runs on $GITHUB_SHA (GitHub API error, see above)"
+            elif [ -z "$run" ]; then
               msg="$wf: no push-triggered run found on $GITHUB_SHA"
             else
               read -r status conclusion url <<< "$run"
@@ -136,6 +140,11 @@ jobs:
           name: untested-build
           path: dist/
           if-no-files-found: error
+          # Only passed between jobs of this run. It has the release file names
+          # but has not been checked, so don't keep it around to be mistaken for
+          # `dist` (it also exists on runs that failed). Re-running a failed job
+          # after it expires needs "Re-run all jobs".
+          retention-days: 1
 
   smoke-test:
     name: smoke test (${{ matrix.extra }})
