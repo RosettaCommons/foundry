@@ -28,6 +28,7 @@ from atomworks.ml.utils.token import (
 from biotite.structure import AtomArray
 from rfd3na._core.utils.ddp import RankedLogger
 from rfd3na.transforms.conditioning_utils import sample_island_tokens
+from rfd3na.utils.sse import annotate_sse_symbols
 from scipy.spatial import KDTree
 
 ranked_logger = RankedLogger(__name__, rank_zero_only=True)
@@ -95,7 +96,7 @@ def get_secondary_structure_types(atom_array: AtomArray) -> np.ndarray:
     atom_array.res_id += chain_offsets
 
     # Compute secondary structure information
-    sse_array = struc.annotate_sse(atom_array)
+    sse_array = annotate_sse_symbols(atom_array)
     assert len(sse_array) == len(
         np.unique(atom_array.token_id)
     ), "SSE array length does not match number of tokens."

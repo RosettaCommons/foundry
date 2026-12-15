@@ -6,9 +6,10 @@ from atomworks.ml.preprocessing.utils.structure_utils import (
     get_atom_mask_from_cell_list,
 )
 from atomworks.ml.utils.token import spread_token_wise
-from biotite.structure import CellList, annotate_sse, gyration_radius
+from biotite.structure import CellList, gyration_radius
 from biotite.structure.info import mass
 from rfd3.transforms.conditioning_base import get_motif_features
+from rfd3.utils.sse import annotate_sse_symbols
 
 
 @functools.cache
@@ -38,7 +39,7 @@ def get_ss_metrics_and_rg(
     Bioinformatics, vol. 13, pp. 291-295, June 1997. doi: 10.1093/bioinformatics/13.3.291
     """
     # Compute secondary structure
-    sse_array = annotate_sse(atom_array)
+    sse_array = annotate_sse_symbols(atom_array)
     sse_array_prot_only = sse_array[sse_array != ""]
 
     # Basic compositional statistics
