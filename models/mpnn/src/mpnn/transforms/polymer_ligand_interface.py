@@ -110,13 +110,13 @@ class ComputePolymerLigandInterface(Transform):
         # Build CellList for ligand atoms
         ligand_cell_list = CellList(ligand_atoms, cell_size=distance_threshold)
 
-        # Find polymer atoms within threshold of any ligand.
-        polymer_at_interface_mask = ligand_cell_list.get_atoms(
-            polymer_atoms.coord, distance_threshold, as_mask=True
+        # Both Biotite versions pad missing neighbors with -1. Index 0 is valid.
+        ligand_neighbors = ligand_cell_list.get_atoms(
+            polymer_atoms.coord, distance_threshold
         )
-        polymer_interface_local_indices = np.where(
-            np.any(polymer_at_interface_mask, axis=1)
-        )[0]
+        polymer_interface_local_indices = np.flatnonzero(
+            np.any(ligand_neighbors >= 0, axis=1)
+        )
 
         # Convert local indices to global indices.
         global_polymer_indices = np.where(polymer_mask)[0]
@@ -128,12 +128,12 @@ class ComputePolymerLigandInterface(Transform):
         polymer_cell_list = CellList(polymer_atoms, cell_size=distance_threshold)
 
         # Find ligand atoms within threshold of any polymer.
-        ligand_at_interface_mask = polymer_cell_list.get_atoms(
-            ligand_atoms.coord, distance_threshold, as_mask=True
+        polymer_neighbors = polymer_cell_list.get_atoms(
+            ligand_atoms.coord, distance_threshold
         )
-        ligand_interface_local_indices = np.where(
-            np.any(ligand_at_interface_mask, axis=1)
-        )[0]
+        ligand_interface_local_indices = np.flatnonzero(
+            np.any(polymer_neighbors >= 0, axis=1)
+        )
 
         # Convert local indices to global indices.
         global_ligand_indices = np.where(ligand_mask)[0]
