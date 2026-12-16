@@ -337,10 +337,10 @@ class RF3Trainer(FabricTrainer):
                 extra_info=metrics_extra_info,
                 # (Uses the permuted ground truth after symmetry resolution)
                 ground_truth_atom_array_stack=build_stack_from_atom_array_and_batched_coords(
-                    metrics_extra_info["X_gt_L"], example.get("atom_array", None)
+                    metrics_extra_info["X_gt_L"], example["atom_array"]
                 ),
                 predicted_atom_array_stack=build_stack_from_atom_array_and_batched_coords(
-                    network_output["X_L"], example.get("atom_array", None)
+                    network_output["X_L"], example["atom_array"]
                 ),
             )
 
@@ -560,10 +560,10 @@ class RF3TrainerWithConfidence(RF3Trainer):
                 extra_info=metrics_extra_info,
                 # (Uses the permuted ground truth after symmetry resolution)
                 ground_truth_atom_array_stack=build_stack_from_atom_array_and_batched_coords(
-                    metrics_extra_info["X_gt_L"], example.get("atom_array", None)
+                    metrics_extra_info["X_gt_L"], example["atom_array"]
                 ),
                 predicted_atom_array_stack=build_stack_from_atom_array_and_batched_coords(
-                    network_output["X_L"], example.get("atom_array", None)
+                    network_output["X_L"], example["atom_array"]
                 ),
             )
 

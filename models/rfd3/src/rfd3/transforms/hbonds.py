@@ -1,4 +1,4 @@
-from typing import Any, Literal, Tuple
+from typing import Any, Literal, Tuple, cast
 
 import biotite.structure as struc
 import hydride
@@ -72,7 +72,7 @@ def add_hydrogen_atom_positions(
         fields_to_copy_from_residue_if_present: list[str],
     ) -> AtomArray:
         """Copy specified annotations residue-wise from one AtomArray to another. Updates annotations in-place."""
-        residue_starts = struc.get_residue_starts(arr_to_copy_from)
+        residue_starts: np.ndarray = struc.get_residue_starts(arr_to_copy_from)
         residue_starts_atom_array = arr_to_copy_from[residue_starts]
         annot = {
             item: getattr(residue_starts_atom_array, item)
@@ -98,6 +98,7 @@ def add_hydrogen_atom_positions(
         atom_array.coord = coords
         return atom_array, nan_mask
 
+    ret_array: AtomArray | AtomArrayStack
     if isinstance(array, AtomArrayStack):
         updated_arrays = []
         for old_arr in array:
@@ -283,7 +284,8 @@ class CalculateHbonds(Transform):
         atom_array: AtomArray = data["atom_array"]
 
         try:
-            atom_array = add_hydrogen_atom_positions(atom_array)
+            # (returns the input's type: an AtomArray here)
+            atom_array = cast(AtomArray, add_hydrogen_atom_positions(atom_array))
 
         except Exception as e:
             print(
@@ -375,7 +377,7 @@ class CalculateHbonds(Transform):
         log_dict["hbond_subsample_atoms"] = final_hbond_types.sum()
 
         # Remove hydrogens after processing
-        atom_array = remove_hydrogens(atom_array)
+        atom_array = cast(AtomArray, remove_hydrogens(atom_array))
         data["log_dict"] = log_dict
         data["atom_array"] = atom_array
         return data

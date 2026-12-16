@@ -61,7 +61,7 @@ class RandomlyMirrorInputs(Transform):
             return data
 
         renamed_map: dict[str, str] = {}
-        res_starts = struct.get_residue_starts(atom_array)
+        res_starts: np.ndarray = struct.get_residue_starts(atom_array)
         for i, r_i in enumerate(res_starts):
             if i == len(res_starts) - 1:
                 r_j = len(atom_array)

@@ -1,7 +1,7 @@
 import numpy as np
 import torch
-from beartype.typing import Any, List, Union, cast
-from biotite.structure import AtomArray, AtomArrayStack
+from beartype.typing import Any, cast
+from biotite.structure import AtomArray
 from biotite.structure.residues import get_residue_starts
 from einops import repeat
 from lightning_utilities import apply_to_collection
@@ -250,7 +250,7 @@ class AADesignTrainer(FabricTrainer):
                 extra_info=metrics_extra_info,
                 # (Uses the permuted ground truth after symmetry resolution)
                 ground_truth_atom_array_stack=build_stack_from_atom_array_and_batched_coords(
-                    metrics_extra_info["X_gt_L"], example.get("atom_array", None)
+                    metrics_extra_info["X_gt_L"], example["atom_array"]
                 ),
                 predicted_atom_array_stack=predicted_atom_array_stack,
                 prediction_metadata=prediction_metadata,
@@ -339,7 +339,7 @@ class AADesignTrainer(FabricTrainer):
 
     def _build_predicted_atom_array_stack(
         self, network_output: dict, example: dict
-    ) -> Union[AtomArrayStack, List[AtomArray]]:
+    ) -> tuple[list[AtomArray], dict[int, dict[str, Any]]]:
         atom_array = example["atom_array"]
         f = example["feats"]
 

@@ -1,6 +1,7 @@
 """Utility to run RF3 predictions and then a set of metrics on those predictions."""
 
 from pathlib import Path
+from typing import cast
 
 import biotite.structure as struc
 from atomworks.ml.transforms.filters import remove_protein_terminal_oxygen
@@ -19,7 +20,8 @@ def _clean_atom_array_for_rf3(atom_array: struc.AtomArray) -> struc.AtomArray:
     original_count = len(atom_array)
 
     # Remove terminal oxygen atoms
-    atom_array = remove_protein_terminal_oxygen(atom_array)
+    # (returns the input's type: an AtomArray here)
+    atom_array = cast(struc.AtomArray, remove_protein_terminal_oxygen(atom_array))
     if len(atom_array) < original_count:
         ranked_logger.warning(
             f"Removed {original_count - len(atom_array)} terminal oxygen atoms. "

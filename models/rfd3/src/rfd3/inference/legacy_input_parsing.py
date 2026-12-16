@@ -355,7 +355,7 @@ def _restore_bonds_for_nonstandard_residues(
         and hasattr(src_atom_array, "bonds")
         and src_atom_array.bonds is not None
     ):
-        original_bonds = src_atom_array.bonds.as_array()
+        original_bonds: np.ndarray = src_atom_array.bonds.as_array()
         if len(original_bonds) > 0:
             bonds_to_add = []
             for bond in original_bonds:
@@ -373,7 +373,7 @@ def _restore_bonds_for_nonstandard_residues(
                         bonds_to_add.append([new_i, new_j, int(bond_type)])
 
             if bonds_to_add:
-                new_bonds = struc.BondList(
+                new_bonds: struc.BondList = struc.BondList(
                     atom_array_accum.array_length(),
                     np.array(bonds_to_add, dtype=np.int64),
                 )
@@ -426,7 +426,7 @@ def _restore_bonds_for_nonstandard_residues(
             continue
         n_idx = next_start + np.where(n_mask)[0][0]
 
-        existing_bonds = atom_array_accum.bonds.as_array()
+        existing_bonds: np.ndarray = atom_array_accum.bonds.as_array()
         bond_exists = False
         if len(existing_bonds) > 0:
             for existing_bond in existing_bonds:
@@ -506,7 +506,7 @@ def accumulate_components(
     unindexed_components_started = (
         False  # once one unindexed component is added, stop adding diffused residues
     )
-    atom_array_accum = []
+    atom_array_parts = []
     chain = start_chain
     res_id = start_resid
     molecule_id = 0
@@ -580,11 +580,11 @@ def accumulate_components(
                 source_to_accum_idx[int(src_idx)] = current_accum_idx + i
 
         # ... Insert & Increment residue ID
-        atom_array_accum.append(atom_array_insert)
+        atom_array_parts.append(atom_array_insert)
         res_id += n
         current_accum_idx += len(atom_array_insert)
 
-    atom_array_accum = struc.concatenate(atom_array_accum)
+    atom_array_accum = struc.concatenate(atom_array_parts)
     atom_array_accum.set_annotation("pn_unit_iid", atom_array_accum.chain_id)
 
     should_restore_bonds = (

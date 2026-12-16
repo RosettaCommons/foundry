@@ -406,7 +406,9 @@ class RF3InferenceEngine(BaseInferenceEngine):
 
         return cfg
 
-    def run(
+    # Accepts InferenceInput(s) but not the base class's dict inputs, so the override
+    # is intentionally narrower than the base signature.
+    def run(  # type: ignore[override]
         self,
         inputs: (
             InferenceInput
@@ -505,7 +507,8 @@ class RF3InferenceEngine(BaseInferenceEngine):
                     template_selection=template_selection,
                     ground_truth_conformer_selection=ground_truth_conformer_selection,
                 )
-                for i, arr in enumerate(inputs)
+                # `all(isinstance(...))` guarantees the element type but mypy can't infer it.
+                for i, arr in enumerate(cast(list[AtomArray], inputs))
             ]
         elif isinstance(inputs, (str, Path)) or (
             isinstance(inputs, list) and isinstance(inputs[0], (str, Path))

@@ -189,7 +189,7 @@ def _restore_bonds_for_nonstandard_residues(
         and hasattr(src_atom_array, "bonds")
         and src_atom_array.bonds is not None
     ):
-        original_bonds = src_atom_array.bonds.as_array()
+        original_bonds: np.ndarray = src_atom_array.bonds.as_array()
         if len(original_bonds) > 0:
             # Extract bonds where both atoms are in the accumulated array
             bonds_to_add = []
@@ -212,7 +212,7 @@ def _restore_bonds_for_nonstandard_residues(
 
             if bonds_to_add:
                 # Add the preserved bonds
-                new_bonds = struc.BondList(
+                new_bonds: struc.BondList = struc.BondList(
                     atom_array_accum.array_length(),
                     np.array(bonds_to_add, dtype=np.int64),
                 )
@@ -280,7 +280,7 @@ def _restore_bonds_for_nonstandard_residues(
         n_idx = next_start + np.where(n_mask)[0][0]
 
         # Check if this bond already exists (from source preservation)
-        existing_bonds = atom_array_accum.bonds.as_array()
+        existing_bonds: np.ndarray = atom_array_accum.bonds.as_array()
         bond_exists = False
         if len(existing_bonds) > 0:
             for existing_bond in existing_bonds:
@@ -414,7 +414,9 @@ def infer_ori_from_hotspots(atom_array: struc.AtomArray):
     # Perform the distance computation
     # RFD2 used 10 Angstroms instead of 12, but was for residue-level hotspots
     DISTANCE_CUTOFF = 12.0
-    cell_list = struc.CellList(non_nan_motif_atom_array, cell_size=DISTANCE_CUTOFF)
+    cell_list: struc.CellList = struc.CellList(
+        non_nan_motif_atom_array, cell_size=DISTANCE_CUTOFF
+    )
     nearby_atoms_mask = get_atom_mask_from_cell_list(
         hotspot_atom_array.coord,
         cell_list,

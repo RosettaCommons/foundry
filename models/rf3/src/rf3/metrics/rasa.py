@@ -66,8 +66,8 @@ class UnresolvedRegionRASA(Metric):
             "is_polymer"
         ) & (ground_truth_atom_array_stack.occupancy > 0.0)
 
-        unresolved_rasas = []
-        resolved_rasas = []
+        unresolved_rasas: list[float] = []
+        resolved_rasas: list[float] = []
 
         # Calculate RASA
         for atom_array in predicted_atom_array_stack:

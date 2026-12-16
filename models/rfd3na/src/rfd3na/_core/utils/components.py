@@ -399,7 +399,10 @@ def fetch_mask_from_component(component: str, *, atom_array: AtomArray) -> np.nd
 
 
 def unravel_components(
-    v: str, *, atom_array: AtomArray = None, allow_multiple_matches: bool = False
+    v: str,
+    *,
+    atom_array: AtomArray | None = None,
+    allow_multiple_matches: bool = False,
 ) -> List[str]:
     """Safely unravel components from a string input."""
     components = []
@@ -407,6 +410,7 @@ def unravel_components(
         components.extend(get_design_pattern_with_constraints(v))
     else:
         # Safely canonicalize to single component
+        assert atom_array is not None, "a single component needs atom_array"
         mask = fetch_mask_from_component(v, atom_array=atom_array)
         if mask.sum() > 0:
             res_ids, chain_ids = atom_array.res_id[mask], atom_array.chain_id[mask]

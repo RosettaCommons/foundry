@@ -348,7 +348,9 @@ class UnindexFlaggedTokens(Transform):
 
         # ... A token is to be unindexed if any atoms in the token are unindexed
         max_resid = np.max(atom_array.res_id)
-        starts = struc.get_residue_starts(atom_array, add_exclusive_stop=True)
+        starts: np.ndarray = struc.get_residue_starts(
+            atom_array, add_exclusive_stop=True
+        )
         token_to_unindex = struc.spread_residue_wise(
             atom_array,
             struc.apply_residue_wise(

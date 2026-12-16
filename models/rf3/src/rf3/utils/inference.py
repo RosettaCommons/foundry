@@ -713,6 +713,7 @@ def cyclize_atom_array(atom_array: AtomArray, cyclic_chains: list[str]) -> AtomA
             )
 
         # add a bond between the nitrogen and carbon so output cif has a connection
+        assert atom_array.bonds is not None, "cyclization needs a bond list"
         atom_array.bonds.add_bond(first_nitrogen_index, last_carbon_index)
         atom_array.bonds.add_bond(last_carbon_index, first_nitrogen_index)
 

@@ -126,9 +126,7 @@ def _build_atom_array_stack(
                 array_list.append(atom_array)
 
     # Return as list
-    atom_array_stack = array_list
-
-    return atom_array_stack
+    return array_list
 
 
 def _cleanup_virtual_atoms_and_assign_atom_name_elements(

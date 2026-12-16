@@ -212,9 +212,9 @@ class RFD3InferenceEngine(BaseInferenceEngine):
         out_dir: str | PathLike | None = None,
     ):
         self._set_out_dir(out_dir)
-        inputs = self._canonicalize_inputs(inputs)
+        canonical_inputs = self._canonicalize_inputs(inputs)
         design_specifications = self._multiply_specifications(
-            inputs=inputs,
+            inputs=canonical_inputs,
             n_batches=n_batches,
         )
         if len(design_specifications) == 0:

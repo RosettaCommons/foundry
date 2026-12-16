@@ -896,7 +896,7 @@ def reorder_atoms_per_residue(
     """
     if len(atom_array) == 0:
         return atom_array
-    res_starts = get_residue_starts(atom_array)
+    res_starts: np.ndarray = get_residue_starts(atom_array)
     res_starts = np.append(res_starts, len(atom_array))  # add end index for slicing
     reordered_chunks = []
     order_dict = {name: i for i, name in enumerate(desired_order)}

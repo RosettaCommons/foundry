@@ -27,7 +27,9 @@ from rfd3.transforms.util_transforms import (
 )
 
 
-def map_to_association_scheme(atom_names: list | str, res_name: str, scheme="atom14"):
+def map_to_association_scheme(
+    atom_names: list | str | np.ndarray, res_name: str, scheme="atom14"
+):
     """
     Maps a list of names to the atom14 naming scheme for that particular name (within a specific residue)
     NB this function is a bit more general since it is used to handle tipatoms too.
@@ -313,7 +315,7 @@ class PadTokensWithVirtualAtoms(Transform):
         # the annotation order of the result.
         src_idxs = np.repeat(rep_idxs, n_pad)
         n_total = len(src_idxs)
-        pad_array = struc.AtomArray(n_total)
+        pad_array: struc.AtomArray = struc.AtomArray(n_total)
         for annotation in atom_array.get_annotation_categories():
             if annotation == "element":
                 values = np.full(n_total, VIRTUAL_ATOM_ELEMENT_NAME)
@@ -347,7 +349,9 @@ class PadTokensWithVirtualAtoms(Transform):
         # ... Handle multidimensional annotations
         for annotation in atom_array.get_annotation_categories():
             if len(atom_array.get_annotation(annotation).shape) > 1:
-                stacked = np.stack(pad_array.get_annotation(annotation)).astype(float)
+                stacked = np.stack(list(pad_array.get_annotation(annotation))).astype(
+                    float
+                )
                 pad_array.del_annotation(annotation)
                 pad_array.set_annotation(annotation, stacked)
 
