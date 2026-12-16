@@ -18,6 +18,7 @@ from rfd3._core.model.layers.attention import validate_attention_backend
 from rfd3._core.utils.alignment import weighted_rigid_align
 from rfd3._core.utils.cif_io import write_cif
 from rfd3._core.utils.ddp import RankedLogger
+from rfd3._core.utils.device import to_device
 from rfd3.constants import SAVED_CONDITIONING_ANNOTATIONS
 from rfd3.inference.batching import (
     DEFAULT_COMPILE_ATOM_BUCKETS,
@@ -461,6 +462,10 @@ class RFD3InferenceEngine(BaseInferenceEngine):
         loader = self.trainer.fabric.setup_dataloaders(
             loader,
             use_distributed_sampler=False,
+            # Batches carry an AtomArray, which Biotite 2 makes a Sequence.
+            # Fabric's automatic transfer would recurse into it and fail to
+            # rebuild it, so `_model_forward` moves each batch with `to_device`.
+            move_to_device=False,
         )
 
         # ==============================================================================
@@ -484,7 +489,7 @@ class RFD3InferenceEngine(BaseInferenceEngine):
         # Wraps around the trainer validation step to create atom arrays for saving.
         t0 = time.time()
         with torch.no_grad():
-            pipeline_output = self.trainer.fabric.to_device(pipeline_output)
+            pipeline_output = to_device(pipeline_output, self.trainer.fabric.device)
             output_val = self.trainer.validation_step(
                 batch=pipeline_output,
                 batch_idx=0,

@@ -23,6 +23,7 @@ from rf3._core.metrics.metric import MetricManager
 from rf3._core.model.layers.attention import validate_attention_backend
 from rf3._core.utils.cif_io import write_cif
 from rf3._core.utils.ddp import RankedLogger
+from rf3._core.utils.device import to_device
 from rf3.model.layers.attention import TriangleAttention
 from rf3.model.layers.inference_kernels import enable_exact_kernels
 from rf3.model.RF3 import ShouldEarlyStopFn
@@ -590,7 +591,7 @@ class RF3InferenceEngine(BaseInferenceEngine):
 
             # Model inference
             with torch.no_grad():
-                pipeline_output = self.trainer.fabric.to_device(pipeline_output)
+                pipeline_output = to_device(pipeline_output, self.trainer.fabric.device)
                 if should_early_stop_fn:
                     valid_step_outs = self.trainer.validation_step(
                         batch=pipeline_output,

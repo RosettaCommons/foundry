@@ -103,6 +103,7 @@ def test_engine_trajectory_ends_at_scored_prediction(monkeypatch, tmp_path):
         fabric=SimpleNamespace(
             world_size=1,
             global_rank=0,
+            device=torch.device("cpu"),
             to_device=lambda data: data,
             barrier=lambda: None,
         ),

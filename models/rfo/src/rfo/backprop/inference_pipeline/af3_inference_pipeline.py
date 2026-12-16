@@ -732,7 +732,7 @@ class AF3InferencePipeline:
                 batch["ground_truth"] = {}
             batch["ground_truth"]["rep_atom_idxs"] = confidence_input["rep_atom_idxs"]
 
-        batch = self.trainer.fabric.to_device(batch)
+        batch = to_device(batch, self.device)
 
         with torch.no_grad():
             outputs = self.trainer.validation_step(
