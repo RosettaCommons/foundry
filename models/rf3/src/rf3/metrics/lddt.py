@@ -174,7 +174,7 @@ def extract_lddt_features_from_atom_arrays(
     # Get token indices using the same logic as ComputeAtomToTokenMap
     if "token_id" in ground_truth_atom_array.get_annotation_categories():
         # Use the existing token_id annotation (matches ComputeAtomToTokenMap exactly)
-        tok_idx = ground_truth_atom_array.token_id.astype(np.int32)
+        tok_idx = ground_truth_atom_array.get_annotation("token_id").astype(np.int32)
     else:
         # Generate annotations with Transform pipeline
         pipe = Compose(
@@ -187,7 +187,9 @@ def extract_lddt_features_from_atom_arrays(
     token_starts = get_token_starts(ground_truth_atom_array)
 
     if "chain_iid" in ground_truth_atom_array.get_annotation_categories():
-        chain_iid_token_lvl = ground_truth_atom_array.chain_iid[token_starts]
+        chain_iid_token_lvl = ground_truth_atom_array.get_annotation("chain_iid")[
+            token_starts
+        ]
     else:
         # Use the chain_id annotation instead (e.g., for AF-3 outputs, where the chain_id is ostensibly the chain_iid)
         chain_iid_token_lvl = ground_truth_atom_array.chain_id[token_starts]

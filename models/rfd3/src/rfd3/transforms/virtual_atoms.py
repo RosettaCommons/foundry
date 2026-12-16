@@ -27,7 +27,9 @@ from rfd3.transforms.util_transforms import (
 )
 
 
-def map_to_association_scheme(atom_names: list | str, res_name: str, scheme="atom14"):
+def map_to_association_scheme(
+    atom_names: list | str | np.ndarray, res_name: str, scheme="atom14"
+):
     """
     Maps a list of names to the atom14 naming scheme for that particular name (within a specific residue)
     NB this function is a bit more general since it is used to handle tipatoms too.
@@ -307,11 +309,14 @@ class PadTokensWithVirtualAtoms(Transform):
         rep_idxs = rep_idx_per_token[pad_token_idxs]
 
         # ... Expand to desired number of atoms (mirrors the annotation order and
-        # dtypes of the patched `struc.array`, which `atomworks` installs)
+        # dtypes of the patched `struc.array`, which `atomworks` installs). The
+        # order must be `atom_array`'s: Biotite 2's `concatenate` collects the
+        # common annotations in a set, so the order of `pad_array` can leak into
+        # the annotation order of the result.
         src_idxs = np.repeat(rep_idxs, n_pad)
         n_total = len(src_idxs)
-        pad_array = struc.AtomArray(n_total)
-        for annotation in sorted(atom_array.get_annotation_categories()):
+        pad_array: struc.AtomArray = struc.AtomArray(n_total)
+        for annotation in atom_array.get_annotation_categories():
             if annotation == "element":
                 values = np.full(n_total, VIRTUAL_ATOM_ELEMENT_NAME)
             else:
@@ -324,18 +329,29 @@ class PadTokensWithVirtualAtoms(Transform):
         pad_array.occupancy = np.repeat(occ, n_pad)
 
         # ... Even if the input pad_atoms are all motif, we don't ever want padded atoms to be motif
-        pad_array.is_motif_atom = np.zeros(n_total, dtype=bool)
+        # (only if the annotation exists: assigning `pad_array.is_motif_atom` when it
+        # does not set a plain attribute that is discarded, so it was never created)
+        if "is_motif_atom" in pad_array.get_annotation_categories():
+            pad_array.set_annotation("is_motif_atom", np.zeros(n_total, dtype=bool))
 
         # ... Pad_atoms should never inherit fixed state
         if is_inference:
-            pad_array.is_motif_atom_with_fixed_coord = np.zeros(
-                n_total, dtype=atom_array.is_motif_atom_with_fixed_coord.dtype
+            pad_array.set_annotation(
+                "is_motif_atom_with_fixed_coord",
+                np.zeros(
+                    n_total,
+                    dtype=atom_array.get_annotation(
+                        "is_motif_atom_with_fixed_coord"
+                    ).dtype,
+                ),
             )
 
         # ... Handle multidimensional annotations
         for annotation in atom_array.get_annotation_categories():
             if len(atom_array.get_annotation(annotation).shape) > 1:
-                stacked = np.stack(pad_array.get_annotation(annotation)).astype(float)
+                stacked = np.stack(list(pad_array.get_annotation(annotation))).astype(
+                    float
+                )
                 pad_array.del_annotation(annotation)
                 pad_array.set_annotation(annotation, stacked)
 

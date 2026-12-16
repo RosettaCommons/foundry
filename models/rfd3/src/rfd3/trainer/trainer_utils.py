@@ -83,7 +83,8 @@ def _build_atom_array_stack(
 
     # ... Spoof empty sequences to alanines
     atom_array_stack.res_name[
-        atom_array_stack.is_protein & (atom_array_stack.res_name == "UNK")
+        atom_array_stack.get_annotation("is_protein")
+        & (atom_array_stack.res_name == "UNK")
     ] = "ALA"
 
     # ... Add sequence if available
@@ -95,13 +96,15 @@ def _build_atom_array_stack(
                 zip(atom_array_stack, sequence_indices, sequence_logits)
             ):
                 # Set residue names
-                diffused_mask = ~atom_array.is_motif_atom_with_fixed_seq
+                diffused_mask = ~atom_array.get_annotation(
+                    "is_motif_atom_with_fixed_seq"
+                )
                 three_letter_sequence = sequence_encoding.decode(
                     seq_indices.cpu().numpy().astype(int)
                 )  # [I]
 
                 atom_array.res_name[diffused_mask] = three_letter_sequence[
-                    atom_array.token_id
+                    atom_array.get_annotation("token_id")
                 ][diffused_mask]  # [L]
 
                 # Set bfactor column as entropy of sequence logits
@@ -118,9 +121,7 @@ def _build_atom_array_stack(
                 array_list.append(atom_array)
 
     # Return as list
-    atom_array_stack = array_list
-
-    return atom_array_stack
+    return array_list
 
 
 def _cleanup_virtual_atoms_and_assign_atom_name_elements(

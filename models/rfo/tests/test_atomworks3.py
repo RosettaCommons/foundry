@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 import torch
 from atomworks.io.tools.inference import components_to_atom_array
-from atomworks.io.utils.io_utils import to_cif_file
 from biotite.structure import AtomArray
 from omegaconf import OmegaConf
+from rfo._core.utils.cif_io import write_cif
 
 ADAPTERS = ["af3", "af3_auto_detect_breaking", "af3_no_breaking_point"]
 
@@ -123,7 +123,7 @@ def test_sequence_placeholders_do_not_create_cyclic_chains(tmp_path, seed):
         return_components=True,
     )
     path = tmp_path / "linear.cif"
-    to_cif_file(array, path)
+    write_cif(array, path)
     np.random.seed(seed)
     torch.manual_seed(seed)
     _, confidence, output = cif2input(
@@ -152,7 +152,7 @@ def test_target_first_input_retains_sorted_chain_contract(
         return_components=True,
     )
     path = tmp_path / "target_first.cif"
-    to_cif_file(array, path)
+    write_cif(array, path)
     captured = []
 
     class Captured(Exception):
@@ -183,7 +183,7 @@ def test_target_first_tokens_match_sequence_reconstruction(tmp_path):
         return_components=True,
     )
     path = tmp_path / "target_first.cif"
-    to_cif_file(array, path)
+    write_cif(array, path)
     network, _, data = cif2input(path, inference_pipeline(), handle_chain_breaks=False)
     seq = decode_restype(network["f"]["restype"], AF3SequenceEncoding())
     reconstructed, components = seq2cif(

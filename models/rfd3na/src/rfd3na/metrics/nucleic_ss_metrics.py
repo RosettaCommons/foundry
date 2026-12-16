@@ -21,7 +21,7 @@ def _get_bp_partners_annotation(atom_array: AtomArray):
     """Return bp-partners annotation."""
     categories = atom_array.get_annotation_categories()
     if "bp_partners" in categories:
-        return atom_array.bp_partners
+        return atom_array.get_annotation("bp_partners")
     raise ValueError("atom_array missing bp_partners annotation")
 
 
@@ -42,7 +42,7 @@ def _safe_f1_from_sizes(intersection_n: int, pred_n: int, gt_n: int) -> float:
 def _get_token_ids(atom_array: AtomArray) -> np.ndarray:
     token_starts = get_token_starts(atom_array)
     token_level_array = atom_array[token_starts]
-    return np.asarray(token_level_array.token_id, dtype=int)
+    return np.asarray(token_level_array.get_annotation("token_id"), dtype=int)
 
 
 def _get_candidate_token_ids(
@@ -54,7 +54,7 @@ def _get_candidate_token_ids(
     """Return a set of token_ids to include for scoring."""
     token_starts = get_token_starts(atom_array)
     token_level_array = atom_array[token_starts]
-    token_ids = np.asarray(token_level_array.token_id, dtype=int)
+    token_ids = np.asarray(token_level_array.get_annotation("token_id"), dtype=int)
 
     token_mask = np.ones(len(token_ids), dtype=bool)
 
@@ -93,7 +93,7 @@ def _extract_bp_pairs(
     """
     token_starts = get_token_starts(atom_array)
     token_level_array = atom_array[token_starts]
-    token_ids = np.asarray(token_level_array.token_id, dtype=int)
+    token_ids = np.asarray(token_level_array.get_annotation("token_id"), dtype=int)
     token_id_to_pos = {int(tid): i for i, tid in enumerate(token_ids.tolist())}
 
     bp_partner_ann = _get_bp_partners_annotation(atom_array)
@@ -136,7 +136,7 @@ def _extract_loop_and_paired_token_ids(
     """Return (loop_token_ids, paired_token_ids) within the allowed token set."""
     token_starts = get_token_starts(atom_array)
     token_level_array = atom_array[token_starts]
-    token_ids = np.asarray(token_level_array.token_id, dtype=int)
+    token_ids = np.asarray(token_level_array.get_annotation("token_id"), dtype=int)
     token_id_to_pos = {int(tid): i for i, tid in enumerate(token_ids.tolist())}
 
     bp_partner_ann = _get_bp_partners_annotation(atom_array)

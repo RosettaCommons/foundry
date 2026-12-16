@@ -27,9 +27,9 @@ from atomworks.io.utils.atom_array_plus import (
     as_atom_array_plus,
 )
 from atomworks.io.utils.ccd import add_annotations_from_ccd
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.ml.utils.token import get_token_starts, spread_token_wise
 from biotite.structure import AtomArray
+from mpnn._core.utils.cif_io import write_cif
 from mpnn.transforms.feature_aggregation.token_encodings import MPNN_TOKEN_ENCODING
 
 logger = logging.getLogger(__name__)
@@ -2323,7 +2323,7 @@ class MPNNInferenceOutput:
             controls how the suffix is added (e.g. 'cif.gz' -> '.cif.gz').
         file_type:
             One of {'cif', 'bcif', 'cif.gz'}. This is forwarded directly to
-            'atomworks.io.utils.io_utils.to_cif_file'.
+            'mpnn._core.utils.cif_io.write_cif'.
         """
         if base_path is None:
             raise ValueError("base_path must be provided to write structure.")
@@ -2349,7 +2349,7 @@ class MPNNInferenceOutput:
         ]
 
         # Save to CIF file.
-        to_cif_file(
+        write_cif(
             self.atom_array,
             base_path,
             file_type=file_type,

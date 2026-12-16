@@ -355,13 +355,17 @@ class UnindexFlaggedTokens(Transform):
         """
         # back up original residue id for training metrics
         atom_array.set_annotation("orig_res_id", atom_array.res_id.copy())
-        is_motif_atom_unindexed = atom_array.is_motif_atom_unindexed.copy()
+        is_motif_atom_unindexed = atom_array.get_annotation(
+            "is_motif_atom_unindexed"
+        ).copy()
         if not np.any(is_motif_atom_unindexed):
             return atom_array
 
         # ... A token is to be unindexed if any atoms in the token are unindexed
         max_resid = np.max(atom_array.res_id)
-        starts = struc.get_residue_starts(atom_array, add_exclusive_stop=True)
+        starts: np.ndarray = struc.get_residue_starts(
+            atom_array, add_exclusive_stop=True
+        )
         token_to_unindex = struc.spread_residue_wise(
             atom_array,
             struc.apply_residue_wise(
@@ -378,16 +382,18 @@ class UnindexFlaggedTokens(Transform):
                 continue
             subset_mask = np.isin(idxs, idxs[start:end])
             token = copy.deepcopy(atom_array[subset_mask])
-            token = token[token.is_motif_atom_unindexed]
+            token = token[token.get_annotation("is_motif_atom_unindexed")]
             token.res_id = token.res_id + max_resid
-            token.is_C_terminus[:] = False
-            token.is_N_terminus[:] = False
+            token.get_annotation("is_C_terminus")[:] = False
+            token.get_annotation("is_N_terminus")[:] = False
 
             if not self.association_scheme == "atom23":
-                assert token.is_protein.all(), f"Cannot unindex non-protein token: {token} unless using atom23 association scheme"
+                assert token.get_annotation(
+                    "is_protein"
+                ).all(), f"Cannot unindex non-protein token: {token} unless using atom23 association scheme"
                 token = add_representative_atom(token, central_atom=self.central_atom)
             else:
-                if token.is_protein.all():
+                if token.get_annotation("is_protein").all():
                     token = add_representative_atom(
                         token, central_atom=self.central_atom
                     )
@@ -404,14 +410,20 @@ class UnindexFlaggedTokens(Transform):
         else:
             # Reset is_motif_atom and is_motif_atom_unindexed to contain no motif annotations where unindexed
             # I.e model should view the original tokens the same as every other diffused token
-            atom_array.is_motif_atom[token_to_unindex] = False
-            atom_array.is_motif_atom_with_fixed_coord[token_to_unindex] = False
-            atom_array.is_motif_token[token_to_unindex] = False
-            atom_array.is_motif_atom_with_fixed_seq[token_to_unindex] = False
-            atom_array.is_motif_atom_unindexed[token_to_unindex] = False
-            atom_array.is_motif_atom_unindexed_motif_breakpoint[token_to_unindex] = (
+            atom_array.get_annotation("is_motif_atom")[token_to_unindex] = False
+            atom_array.get_annotation("is_motif_atom_with_fixed_coord")[
+                token_to_unindex
+            ] = False
+            atom_array.get_annotation("is_motif_token")[token_to_unindex] = False
+            atom_array.get_annotation("is_motif_atom_with_fixed_seq")[
+                token_to_unindex
+            ] = False
+            atom_array.get_annotation("is_motif_atom_unindexed")[token_to_unindex] = (
                 False
             )
+            atom_array.get_annotation("is_motif_atom_unindexed_motif_breakpoint")[
+                token_to_unindex
+            ] = False
 
         # Concatenate unindexed parts to the end
         atom_array_full = struc.concatenate([atom_array] + unindexed_tokens)

@@ -7,19 +7,19 @@ from pathlib import Path
 
 import numpy as np
 import torch
-import tree
 from atomworks.constants import DICT_THREE_TO_ONE
 from atomworks.io.parser import ParseConfig, parse
 from atomworks.io.tools.inference import (
     build_msa_paths_by_chain_id_from_component_list,
     components_to_atom_array,
 )
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.io.utils.query import AtomSelectionStack
 from atomworks.ml.encoding_definitions import AF3SequenceEncoding
 from atomworks.ml.transforms.template import add_input_file_template
 from Bio.PDB.MMCIF2Dict import MMCIF2Dict
 
+from rfo._core.utils.cif_io import write_cif
+from rfo._core.utils.device import to_device
 from rfo.backprop.tools.datahub_custom import featurize_templates_like_af3_custom
 
 from .utils import write_json
@@ -147,7 +147,7 @@ def seq2cif(seq, add_info=None, protein_mask=None, out_file=None):
     )
     msa_paths_by_chain_id = build_msa_paths_by_chain_id_from_component_list(components)
     # save the spoofed CIF file
-    save_path = to_cif_file(
+    save_path = write_cif(
         atom_array,
         out_file,
         extra_categories={"msa_paths_by_chain_id": msa_paths_by_chain_id}
@@ -322,15 +322,9 @@ def cif2input(cif, pipeline, device="cpu", handle_chain_breaks=True):
                 "chain_iid_token_lvl"
             ]
 
-    network_input = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, network_input
-    )
-    confidence_feats = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, confidence_feats
-    )
-    pipeline_output = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, pipeline_output
-    )
+    network_input = to_device(network_input, device)
+    confidence_feats = to_device(confidence_feats, device)
+    pipeline_output = to_device(pipeline_output, device)
 
     return network_input, confidence_feats, pipeline_output
 
@@ -364,7 +358,7 @@ def input_cif_prep(path, temp_dir="./temp"):
             temp_dir = Path(temp_dir)
             temp_dir.mkdir(parents=True, exist_ok=True)
             cif_path = temp_dir / f"{path.stem}.cif"
-            save_path = to_cif_file(
+            save_path = write_cif(
                 atom_array,
                 cif_path,
                 extra_categories={"msa_paths_by_chain_id": msa_paths_by_chain_id}
@@ -600,15 +594,9 @@ def cif2input_with_template(
         if "chain_iid_token_lvl" in gt:
             confidence_feats["chain_iid_token_lvl"] = gt["chain_iid_token_lvl"]
 
-    network_input = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, network_input
-    )
-    confidence_feats = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, confidence_feats
-    )
-    pipeline_output = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, pipeline_output
-    )
+    network_input = to_device(network_input, device)
+    confidence_feats = to_device(confidence_feats, device)
+    pipeline_output = to_device(pipeline_output, device)
 
     return network_input, confidence_feats, pipeline_output
 

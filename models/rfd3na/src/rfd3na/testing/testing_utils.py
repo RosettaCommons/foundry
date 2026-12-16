@@ -24,10 +24,10 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)) + "/../../../src")
 import atomworks
 from atomworks import parse
 from atomworks.io.parser import STANDARD_PARSER_ARGS
-from atomworks.io.utils.io_utils import to_cif_file
 from hydra.core.hydra_config import HydraConfig
 from omegaconf import OmegaConf
 from rfd3na._core.hydra.resolvers import register_resolvers
+from rfd3na._core.utils.cif_io import write_cif
 from rfd3na.inference.input_parsing import (
     DesignInputSpecification,
     create_atom_array_from_design_specification,
@@ -174,7 +174,7 @@ def instantiate_example(args, is_inference=True):
             outdir = tempfile.TemporaryDirectory()
             outdir = Path(outdir.name)
             tmpfile = outdir / "tmp.cif"
-            to_cif_file(
+            write_cif(
                 atom_array,
                 tmpfile,
                 id="example",

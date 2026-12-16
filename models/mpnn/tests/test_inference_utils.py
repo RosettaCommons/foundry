@@ -835,12 +835,12 @@ def test_build_extra_categories_basic() -> None:
     assert mpnn_input["none_val"][0] == "null"
 
 
-def test_write_structure_invokes_to_cif_file(monkeypatch, tmp_path: Path) -> None:
+def test_write_structure_invokes_write_cif(monkeypatch, tmp_path: Path) -> None:
     inference_output = _make_simple_inference_output()
 
     called: dict[str, Any] = {}
 
-    def fake_to_cif_file(
+    def fake_write_cif(
         atom_array, base_path, file_type, extra_fields, extra_categories
     ):
         called["atom_array"] = atom_array
@@ -850,8 +850,8 @@ def test_write_structure_invokes_to_cif_file(monkeypatch, tmp_path: Path) -> Non
         called["extra_categories"] = extra_categories
 
     monkeypatch.setattr(
-        "mpnn.utils.inference.to_cif_file",
-        fake_to_cif_file,
+        "mpnn.utils.inference.write_cif",
+        fake_write_cif,
     )
 
     base_path = tmp_path / "out"

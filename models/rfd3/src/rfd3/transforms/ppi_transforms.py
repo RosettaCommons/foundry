@@ -60,7 +60,7 @@ def get_hotspot_atoms(
     non_nan_atom_array = atom_array[~nan_coords_mask]
 
     binder_atom_array = non_nan_atom_array[
-        non_nan_atom_array.pn_unit_iid == binder_pn_unit_iid
+        non_nan_atom_array.get_annotation("pn_unit_iid") == binder_pn_unit_iid
     ]
 
     # Perform the hotspot computation
@@ -72,7 +72,9 @@ def get_hotspot_atoms(
     contacting_atoms_mask = np.any(full_contacting_atom_mask, axis=0)  # (n_cell_list,)
 
     # Filter out atoms in the binder chain
-    non_query_atoms_mask = non_nan_atom_array.pn_unit_iid != binder_pn_unit_iid
+    non_query_atoms_mask = (
+        non_nan_atom_array.get_annotation("pn_unit_iid") != binder_pn_unit_iid
+    )
     hotspot_atom_mask = contacting_atoms_mask & non_query_atoms_mask
 
     # Convert from mask over non-nan coords to mask over all coords
@@ -91,16 +93,18 @@ def get_secondary_structure_types(atom_array: AtomArray) -> np.ndarray:
 
     # HACK: Temporarily overwrite res_id with token_id so that the sse_array will have length n_tokens
     actual_res_id = atom_array.res_id.copy()
-    atom_array.res_id = atom_array.token_id
+    atom_array.res_id = atom_array.get_annotation("token_id")
 
     # Since annotate_sse detects chainbreaks based on res_id discontinuities, we create discontinuities where needed
-    _, chain_offsets = np.unique(atom_array.chain_iid, return_inverse=True)
+    _, chain_offsets = np.unique(
+        atom_array.get_annotation("chain_iid"), return_inverse=True
+    )
     atom_array.res_id += chain_offsets
 
     # Compute secondary structure information
     sse_array = annotate_sse_symbols(atom_array)
     assert len(sse_array) == len(
-        np.unique(atom_array.token_id)
+        np.unique(atom_array.get_annotation("token_id"))
     ), "SSE array length does not match number of tokens."
 
     # Restore original res_id
@@ -435,10 +439,10 @@ def crop_spatial_keep_full_binder(
 
     # ... get binder information
     binder_token_mask = (
-        atom_array[get_af3_token_center_masks(atom_array)].pn_unit_iid
+        atom_array[get_af3_token_center_masks(atom_array)].get_annotation("pn_unit_iid")
         == binder_pn_unit_iid
     )
-    binder_atom_mask = atom_array.pn_unit_iid == binder_pn_unit_iid
+    binder_atom_mask = atom_array.get_annotation("pn_unit_iid") == binder_pn_unit_iid
     n_binder_tokens = get_token_count(atom_array[binder_atom_mask])
 
     crop_center_atom_idx: int | float

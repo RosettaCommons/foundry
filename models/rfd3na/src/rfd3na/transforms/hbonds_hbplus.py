@@ -139,12 +139,12 @@ def calculate_hbonds(
     motif_hbonds = []
     for item in hbonds:
         current_donor_mask = (
-            (atom_array.chain_iid == item["d_chain"])
+            (atom_array.get_annotation("chain_iid") == item["d_chain"])
             & (atom_array.res_id == float(item["d_resi"]))
             & (atom_array.atom_name == item["d_atom"])
         )
         current_acceptor_mask = (
-            (atom_array.chain_iid == item["a_chain"])
+            (atom_array.get_annotation("chain_iid") == item["a_chain"])
             & (atom_array.res_id == float(item["a_resi"]))
             & (atom_array.atom_name == item["a_atom"])
         )
@@ -206,7 +206,12 @@ class CalculateHbondsPlus(Transform):
         data.setdefault("log_dict", {})
         log_dict = data["log_dict"]
 
-        hbond_types = np.vstack((atom_array.active_donor, atom_array.active_acceptor)).T
+        hbond_types = np.vstack(
+            (
+                atom_array.get_annotation("active_donor"),
+                atom_array.get_annotation("active_acceptor"),
+            )
+        ).T
 
         is_motif_atom = np.array(get_motif_features(atom_array)["is_motif_atom"])
         final_hbond_types = hbond_types

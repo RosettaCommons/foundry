@@ -32,19 +32,22 @@ class CountClashingChains(Metric):
         D = X_L.shape[0]
         MIN_CLASH_DISTANCE = 1.1  # Minimum distance to consider a clash
         # Count the number of clashing chains
-        pn_units = set(predicted_atom_array_stack.pn_unit_id)
+        pn_units = set(predicted_atom_array_stack.get_annotation("pn_unit_id"))
 
         has_clash = torch.zeros((D), dtype=torch.bool)
         for chain_i, chain_j in itertools.combinations(pn_units, 2):
             # check to make sure they are both polymer chains
 
             chain_i_atoms = predicted_atom_array_stack[
-                :, predicted_atom_array_stack.pn_unit_id == chain_i
+                :, predicted_atom_array_stack.get_annotation("pn_unit_id") == chain_i
             ]
             chain_j_atoms = predicted_atom_array_stack[
-                :, predicted_atom_array_stack.pn_unit_id == chain_j
+                :, predicted_atom_array_stack.get_annotation("pn_unit_id") == chain_j
             ]
-            if not chain_i_atoms[0, 0].is_polymer or not chain_j_atoms[0, 0].is_polymer:
+            if (
+                not chain_i_atoms.get_annotation("is_polymer")[0]
+                or not chain_j_atoms.get_annotation("is_polymer")[0]
+            ):
                 continue
 
             distances = torch.cdist(

@@ -5,10 +5,10 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from atomworks.io.utils.io_utils import to_cif_file
 from beartype.typing import Any, Callable, Literal, cast
 from biotite.structure import AtomArray, AtomArrayStack, stack
 from rfd3._core.utils.alignment import weighted_rigid_align
+from rfd3._core.utils.cif_io import write_cif
 
 DICTIONARY_LIKE_EXTENSIONS = {".json", ".yaml", ".yml", ".pkl"}
 CIF_LIKE_EXTENSIONS = {".cif", ".pdb", ".bcif", ".cif.gz", ".pdb.gz", ".bcif.gz"}
@@ -39,21 +39,21 @@ def dump_structures(
         # One model per file —> loop over the diffusion batch
         for i in range(len(atom_arrays)):
             path = Path(f"{base_path}_model_{i}")
-            to_cif_file(
+            write_cif(
                 atom_arrays[i],
                 path,
                 file_type="cif.gz",
-                include_entity_poly=False,
+                include_entity_categories=False,
                 extra_fields=extra_fields,
                 **kwargs,
             )
     else:
         # Include all models in a single CIF file
-        to_cif_file(
+        write_cif(
             atom_arrays,
             base_path,
             file_type="cif.gz",
-            include_entity_poly=False,
+            include_entity_categories=False,
             extra_fields=extra_fields,
             **kwargs,
         )
@@ -153,8 +153,8 @@ def dump_trajectories(
         )
 
         path = Path(f"{base_path}_model_{i}")
-        to_cif_file(
-            atom_array_stack, path, file_type="cif.gz", include_entity_poly=False
+        write_cif(
+            atom_array_stack, path, file_type="cif.gz", include_entity_categories=False
         )
 
 
@@ -188,10 +188,11 @@ def build_stack_from_atom_array_and_batched_coords(
     # (Otherwise, we will have ambiguous bond annotations, since only `chain_id` is used for the bond annotations)
     if (
         "transformation_id" in atom_array.get_annotation_categories()
-        and len(np.unique(atom_array_stack.transformation_id)) > 1
+        and len(np.unique(atom_array_stack.get_annotation("transformation_id"))) > 1
     ):
         new_chain_ids = np.char.add(
-            atom_array_stack.chain_id, atom_array_stack.transformation_id
+            atom_array_stack.chain_id,
+            atom_array_stack.get_annotation("transformation_id"),
         )
         atom_array_stack.set_annotation("chain_id", new_chain_ids)
 

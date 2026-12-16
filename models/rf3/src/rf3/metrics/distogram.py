@@ -6,7 +6,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 from atomworks.ml.utils.token import get_af3_token_representative_idxs
 from beartype.typing import Any, Literal
-from biotite.structure import AtomArrayStack
+from biotite.structure import AtomArray, AtomArrayStack
 from einops import rearrange, repeat
 from jaxtyping import Bool, Float
 from rf3._core.metrics.metric import Metric
@@ -44,13 +44,13 @@ class ComparisonConfig:
         return name
 
     def create_distogram_mask(
-        self, token_rep_atom_array: AtomArrayStack
+        self, token_rep_atom_array: AtomArray
     ) -> Bool[np.ndarray, "I I"]:
         """Create a token-by-token mask indiciating which 2D pairs satisfy the ComparisonConfig's conditions."""
         type_masks = {
             "all": np.ones(len(token_rep_atom_array), dtype=bool),
-            "atomized": token_rep_atom_array.atomize,
-            "non_atomized": ~token_rep_atom_array.atomize,
+            "atomized": token_rep_atom_array.get_annotation("atomize"),
+            "non_atomized": ~token_rep_atom_array.get_annotation("atomize"),
         }
         # Create token pair mask
         if self.token_a == self.token_b:
@@ -67,7 +67,8 @@ class ComparisonConfig:
         # Apply relationship constraint
         if self.relationship != "all":
             intra_mask = np.equal.outer(
-                token_rep_atom_array.pn_unit_iid, token_rep_atom_array.pn_unit_iid
+                token_rep_atom_array.get_annotation("pn_unit_iid"),
+                token_rep_atom_array.get_annotation("pn_unit_iid"),
             )
             if self.relationship == "intra":
                 # Same chain ("intra")

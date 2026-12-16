@@ -86,8 +86,8 @@ class ComputePolymerLigandInterface(Transform):
         # Exclude atoms with invalid coordinates
         has_valid_coords = (~np.isnan(atom_array.coord)).any(axis=1)
 
-        ligand_mask = atom_array.atomize & has_valid_coords
-        polymer_mask = ~atom_array.atomize & has_valid_coords
+        ligand_mask = atom_array.get_annotation("atomize") & has_valid_coords
+        polymer_mask = ~atom_array.get_annotation("atomize") & has_valid_coords
 
         return polymer_mask, ligand_mask
 

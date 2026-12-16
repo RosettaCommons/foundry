@@ -147,7 +147,7 @@ def canonicalize_(v, atom_array: AtomArray):
                 data[component] = "ALL"
 
     elif isinstance(v, bool):
-        starts = get_residue_starts(atom_array, add_exclusive_stop=True)
+        starts: np.ndarray = get_residue_starts(atom_array, add_exclusive_stop=True)
         for start, stop in zip(starts[:-1], starts[1:]):
             token = atom_array[start:stop]
             # All atoms selected for every token or None

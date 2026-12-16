@@ -3,12 +3,12 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.ml.utils.io import apply_sharding_pattern
 from atomworks.ml.utils.misc import hash_sequence
 from beartype.typing import Literal
 from biotite.structure import AtomArray, AtomArrayStack, stack
 from rf3._core.utils.alignment import weighted_rigid_align
+from rf3._core.utils.cif_io import write_cif
 from rf3._core.utils.ddp import RankedLogger
 
 ranked_logger = RankedLogger(__name__, rank_zero_only=True)
@@ -83,10 +83,11 @@ def build_stack_from_atom_array_and_batched_coords(
     # (Otherwise, we will have ambiguous bond annotations, since only `chain_id` is used for the bond annotations)
     if (
         "transformation_id" in atom_array.get_annotation_categories()
-        and len(np.unique(atom_array_stack.transformation_id)) > 1
+        and len(np.unique(atom_array_stack.get_annotation("transformation_id"))) > 1
     ):
         new_chain_ids = np.char.add(
-            atom_array_stack.chain_id, atom_array_stack.transformation_id
+            atom_array_stack.chain_id,
+            atom_array_stack.get_annotation("transformation_id"),
         )
         atom_array_stack.set_annotation("chain_id", new_chain_ids)
 
@@ -119,22 +120,22 @@ def dump_structures(
         # One model per file —> loop over the diffusion batch
         for i in range(len(atom_arrays)):
             path = Path(f"{base_path}_model_{i}")
-            to_cif_file(
+            write_cif(
                 atom_arrays[i],
                 path,
                 file_type=file_type,
-                include_entity_poly=False,
+                include_entity_categories=False,
                 extra_fields=extra_fields,
             )
     else:
         # Include all models in a single CIF file
-        to_cif_file(
+        write_cif(
             list(atom_arrays)
             if isinstance(atom_arrays, AtomArrayStack)
             else atom_arrays,
             base_path,
             file_type=file_type,
-            include_entity_poly=False,
+            include_entity_categories=False,
             extra_fields=extra_fields,
         )
 
@@ -213,10 +214,10 @@ def dump_trajectories(
         )
 
         path = Path(f"{base_path}_model_{i}")
-        to_cif_file(
+        write_cif(
             # AtomWorks 3 accepts a list of models, not an AtomArrayStack.
             list(atom_array_stack),
             path,
             file_type=file_type,
-            include_entity_poly=False,
+            include_entity_categories=False,
         )

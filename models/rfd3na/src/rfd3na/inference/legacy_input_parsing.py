@@ -7,13 +7,13 @@ from typing import cast
 import biotite.structure as struc
 import numpy as np
 from atomworks.constants import STANDARD_AA, STANDARD_DNA, STANDARD_RNA
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.ml.encoding_definitions import AF3SequenceEncoding
 from atomworks.ml.utils.token import (
     get_token_starts,
 )
 from biotite.structure import AtomArray, concatenate, get_residue_starts
 from rfd3na._core.common import exists
+from rfd3na._core.utils.cif_io import write_cif
 from rfd3na._core.utils.components import (
     fetch_mask_from_component,
     fetch_mask_from_idx,
@@ -874,7 +874,7 @@ def create_atom_array_from_design_specification_legacy(
         atom_array.del_annotation("atom_id")
 
     if out_path is not None:
-        to_cif_file(atom_array, out_path, extra_fields=INFERENCE_ANNOTATIONS)
+        write_cif(atom_array, out_path, extra_fields=INFERENCE_ANNOTATIONS)
 
     return atom_array
 
@@ -896,7 +896,7 @@ def reorder_atoms_per_residue(
     """
     if len(atom_array) == 0:
         return atom_array
-    res_starts = get_residue_starts(atom_array)
+    res_starts: np.ndarray = get_residue_starts(atom_array)
     res_starts = np.append(res_starts, len(atom_array))  # add end index for slicing
     reordered_chunks = []
     order_dict = {name: i for i, name in enumerate(desired_order)}

@@ -189,7 +189,7 @@ def _restore_bonds_for_nonstandard_residues(
         and hasattr(src_atom_array, "bonds")
         and src_atom_array.bonds is not None
     ):
-        original_bonds = src_atom_array.bonds.as_array()
+        original_bonds: np.ndarray = src_atom_array.bonds.as_array()
         if len(original_bonds) > 0:
             # Extract bonds where both atoms are in the accumulated array
             bonds_to_add = []
@@ -212,7 +212,7 @@ def _restore_bonds_for_nonstandard_residues(
 
             if bonds_to_add:
                 # Add the preserved bonds
-                new_bonds = struc.BondList(
+                new_bonds: struc.BondList = struc.BondList(
                     atom_array_accum.array_length(),
                     np.array(bonds_to_add, dtype=np.int64),
                 )
@@ -280,7 +280,7 @@ def _restore_bonds_for_nonstandard_residues(
         n_idx = next_start + np.where(n_mask)[0][0]
 
         # Check if this bond already exists (from source preservation)
-        existing_bonds = atom_array_accum.bonds.as_array()
+        existing_bonds: np.ndarray = atom_array_accum.bonds.as_array()
         bond_exists = False
         if len(existing_bonds) > 0:
             for existing_bond in existing_bonds:
@@ -395,12 +395,16 @@ def infer_ori_from_hotspots(atom_array: struc.AtomArray):
     assert (
         "is_atom_level_hotspot" in atom_array.get_annotation_categories()
     ), "Atom array must contain 'is_atom_level_hotspot' annotation to infer ori from hotspots."
-    hotspot_atom_array = atom_array[atom_array.is_atom_level_hotspot.astype(bool)]
+    hotspot_atom_array = atom_array[
+        atom_array.get_annotation("is_atom_level_hotspot").astype(bool)
+    ]
     hotspot_com = hotspot_atom_array.coord.mean(axis=0)
 
     # We can only perform distance computations on atoms with non-NaN coordinates
     nan_coords_mask = np.any(np.isnan(atom_array.coord), axis=1)
-    motif_mask = atom_array.is_motif_atom_with_fixed_coord.astype(bool)
+    motif_mask = atom_array.get_annotation("is_motif_atom_with_fixed_coord").astype(
+        bool
+    )
     non_nan_motif_atom_array = atom_array[~nan_coords_mask & motif_mask]
     if non_nan_motif_atom_array.array_length() == 0:
         raise ValueError(
@@ -411,7 +415,9 @@ def infer_ori_from_hotspots(atom_array: struc.AtomArray):
     # Perform the distance computation
     # RFD2 used 10 Angstroms instead of 12, but was for residue-level hotspots
     DISTANCE_CUTOFF = 12.0
-    cell_list = struc.CellList(non_nan_motif_atom_array, cell_size=DISTANCE_CUTOFF)
+    cell_list: struc.CellList = struc.CellList(
+        non_nan_motif_atom_array, cell_size=DISTANCE_CUTOFF
+    )
     nearby_atoms_mask = get_atom_mask_from_cell_list(
         hotspot_atom_array.coord,
         cell_list,
@@ -519,7 +525,7 @@ def spoof_helical_bundle_ss_conditioning_fn(atom_array: struc.AtomArray):
     # Compute islands within the subset that is diffused and has secondary structure types.
     token_level_array = atom_array[get_token_starts(atom_array)]
     is_diffused_atom_token_level = ~(
-        token_level_array.is_motif_atom_with_fixed_coord.astype(bool)
+        token_level_array.get_annotation("is_motif_atom_with_fixed_coord").astype(bool)
     )
 
     # My reason for sampling from 3-7 is that I don't want to restrict the model too heavily since this is

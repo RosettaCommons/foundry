@@ -204,8 +204,8 @@ class CalculateNucleicAcidGeomFeats(Transform):
                 # Generate symmetric partner annotations at the token level for masking purposes.
                 # choice for object-consistency: if already masked/undefined: be a list mapping to self-index.
                 partner_sym_map = {
-                    i: atom_array.bp_partners[ts_i]
-                    if atom_array.bp_partners[ts_i] is not None
+                    i: atom_array.get_annotation("bp_partners")[ts_i]
+                    if atom_array.get_annotation("bp_partners")[ts_i] is not None
                     else [i]
                     for i, ts_i in enumerate(token_starts)
                 }

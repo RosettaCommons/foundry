@@ -1,8 +1,8 @@
 import numpy as np
 from atomworks.common import sum_string_arrays
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.ml.transforms.center_random_augmentation import CenterRandomAugmentation
 from biotite.structure import AtomArrayStack
+from rfd3._core.utils.cif_io import write_cif
 from rfd3.trainer.rfd3 import _reassign_unindexed_token_chains
 from rfd3.transforms.design_transforms import (
     MotifCenterRandomAugmentation,
@@ -27,7 +27,7 @@ def pipe_out_to_file(output, save=True):
 
     if save:
         f = f"{output.get('example_id', 'example')}_debug_out.cif"
-        to_cif_file(
+        write_cif(
             x,
             f,
             id="x",
@@ -41,7 +41,7 @@ def save_pipe_out(atom_array):
     atom_array = _reassign_unindexed_token_chains(atom_array)
 
     f = "debug_out.cif"
-    to_cif_file(
+    write_cif(
         atom_array,
         f,
         id="x",
@@ -66,7 +66,7 @@ def save_debug_cif(atom_array, filepath, name="debug_out.cif"):
     )
 
     f = filepath + name
-    to_cif_file(
+    write_cif(
         dummy_array,
         f,
     )

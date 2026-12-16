@@ -1179,7 +1179,7 @@ def _restore_component_bonds(
 
     bonds_to_add: List[List[int]] = []
     seen_pairs: set[tuple[int, int]] = set()
-    src_bonds = np.asarray(src_atom_array.bonds.as_array(), dtype=np.int64)
+    src_bonds: np.ndarray = np.asarray(src_atom_array.bonds.as_array(), dtype=np.int64)
 
     def _is_unindexed_source(idx: int) -> bool:
         component = source_idx_to_component.get(idx)
@@ -1278,7 +1278,9 @@ def _restore_component_bonds(
         if bonds_to_add
         else np.empty((0, 3), dtype=np.int64)
     )
-    new_bonds = struc.BondList(atom_array_accum.array_length(), bond_array)
+    new_bonds: struc.BondList = struc.BondList(
+        atom_array_accum.array_length(), bond_array
+    )
     atom_array_accum.bonds = atom_array_accum.bonds.merge(new_bonds)
     return atom_array_accum
 
@@ -1310,7 +1312,9 @@ def _add_backbone_bonds_for_nonstandard_residues(
     }
     bonds_to_add: List[List[int]] = []
 
-    starts = struc.get_residue_starts(atom_array_accum, add_exclusive_stop=True)
+    starts: np.ndarray = struc.get_residue_starts(
+        atom_array_accum, add_exclusive_stop=True
+    )
     annotations = atom_array_accum.get_annotation_categories()
     for start, next_start, stop in zip(starts[:-2], starts[1:-1], starts[2:]):
         if atom_array_accum.chain_id[start] != atom_array_accum.chain_id[next_start]:
@@ -1318,8 +1322,8 @@ def _add_backbone_bonds_for_nonstandard_residues(
         if atom_array_accum.res_id[next_start] - atom_array_accum.res_id[start] > 1:
             continue
         if "transformation_id" in annotations and (
-            atom_array_accum.transformation_id[start]
-            != atom_array_accum.transformation_id[next_start]
+            atom_array_accum.get_annotation("transformation_id")[start]
+            != atom_array_accum.get_annotation("transformation_id")[next_start]
         ):
             continue
         first_type = get_chem_comp_type(atom_array_accum.res_name[start])
@@ -1375,7 +1379,7 @@ def _add_backbone_bonds_for_nonstandard_residues(
         bonds_to_add.append([pair[0], pair[1], int(struc.BondType.SINGLE)])
 
     if bonds_to_add:
-        new_bonds = struc.BondList(
+        new_bonds: struc.BondList = struc.BondList(
             atom_array_accum.array_length(), np.array(bonds_to_add, dtype=np.int64)
         )
         atom_array_accum.bonds = atom_array_accum.bonds.merge(new_bonds)
@@ -1384,7 +1388,8 @@ def _add_backbone_bonds_for_nonstandard_residues(
 
 def _sort_bonds(atom_array_accum: struc.AtomArray) -> struc.AtomArray:
     """Sort bonds deterministically by atom indices then bond type."""
-    bonds_arr = atom_array_accum.bonds.as_array().copy()
+    assert atom_array_accum.bonds is not None
+    bonds_arr: np.ndarray = atom_array_accum.bonds.as_array().copy()
     # ensure lower index first
     swap_mask = bonds_arr[:, 0] > bonds_arr[:, 1]
     bonds_arr[swap_mask, :2] = bonds_arr[swap_mask][:, [1, 0]]

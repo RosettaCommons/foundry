@@ -9,14 +9,15 @@ from typing import Dict, List, Optional, cast
 
 import torch
 import yaml
-from atomworks.io.utils.io_utils import to_cif_file
 from biotite.structure import AtomArray, AtomArrayStack
 from toolz import merge_with
 
 from rfd3na._core.common import exists
 from rfd3na._core.inference_engines.base import BaseInferenceEngine
 from rfd3na._core.utils.alignment import weighted_rigid_align
+from rfd3na._core.utils.cif_io import write_cif
 from rfd3na._core.utils.ddp import RankedLogger
+from rfd3na._core.utils.device import to_device
 from rfd3na.constants import SAVED_CONDITIONING_ANNOTATIONS
 from rfd3na.inference.datasets import (
     assemble_distributed_inference_loader_from_json,
@@ -102,11 +103,11 @@ class RFD3Output:
     ):
         base_path = os.path.join(out_dir, self.example_id)
         base_path = Path(base_path).absolute()
-        to_cif_file(
+        write_cif(
             self.atom_array,
             base_path,
             file_type="cif.gz",
-            include_entity_poly=False,
+            include_entity_categories=False,
             extra_fields=SAVED_CONDITIONING_ANNOTATIONS,
         )
         if self.metadata:
@@ -117,19 +118,19 @@ class RFD3Output:
         prefix = str(base_path)[:-1].rstrip("_model_")
         suffix = str(base_path)[-1]
         if self.denoised_trajectory_stack is not None:
-            to_cif_file(
+            write_cif(
                 self.denoised_trajectory_stack,
                 "_denoised_model_".join([prefix, suffix]),
                 file_type="cif.gz",
-                include_entity_poly=False,
+                include_entity_categories=False,
             )
 
         if self.noisy_trajectory_stack is not None:
-            to_cif_file(
+            write_cif(
                 self.noisy_trajectory_stack,
                 "_noisy_model_".join([prefix, suffix]),
                 file_type="cif.gz",
-                include_entity_poly=False,
+                include_entity_categories=False,
             )
 
         if verbose:
@@ -212,9 +213,9 @@ class RFD3InferenceEngine(BaseInferenceEngine):
         out_dir: str | PathLike | None = None,
     ):
         self._set_out_dir(out_dir)
-        inputs = self._canonicalize_inputs(inputs)
+        canonical_inputs = self._canonicalize_inputs(inputs)
         design_specifications = self._multiply_specifications(
-            inputs=inputs,
+            inputs=canonical_inputs,
             n_batches=n_batches,
         )
         if len(design_specifications) == 0:
@@ -254,6 +255,10 @@ class RFD3InferenceEngine(BaseInferenceEngine):
         loader = self.trainer.fabric.setup_dataloaders(
             loader,
             use_distributed_sampler=False,
+            # Batches carry an AtomArray, which Biotite 2 makes a Sequence.
+            # Fabric's automatic transfer would recurse into it and fail to
+            # rebuild it, so `_model_forward` moves each batch with `to_device`.
+            move_to_device=False,
         )
 
         # ==============================================================================
@@ -277,7 +282,7 @@ class RFD3InferenceEngine(BaseInferenceEngine):
         # Wraps around the trainer validation step to create atom arrays for saving.
         t0 = time.time()
         with torch.no_grad():
-            pipeline_output = self.trainer.fabric.to_device(pipeline_output)
+            pipeline_output = to_device(pipeline_output, self.trainer.fabric.device)
             output_val = self.trainer.validation_step(
                 batch=pipeline_output,
                 batch_idx=0,

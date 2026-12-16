@@ -95,8 +95,8 @@ def get_atom_array_style_cmd(
         )
 
     # Style atoms marked for "atomize" if present
-    if "atomize" in annotations and atom_array.atomize.any():
-        atomize_ids = np.where(atom_array.atomize)[0]
+    if "atomize" in annotations and atom_array.get_annotation("atomize").any():
+        atomize_ids = np.where(atom_array.get_annotation("atomize"))[0]
         atomize_ids = atom_ids[atomize_ids]
         commands.extend(
             [
@@ -111,7 +111,9 @@ def get_atom_array_style_cmd(
     if hasattr(atom_array, "_annot_2d"):
         distance_commands = []
         if C_DIS.full_name in atom_array._annot_2d:
-            constraint = C_DIS.annotation(atom_array)
+            # AtomWorks types `annotation` for AtomArray, but it also reads the 2D
+            # annotations of an AtomArrayPlusStack.
+            constraint = C_DIS.annotation(atom_array)  # type: ignore[arg-type]
             assert isinstance(constraint, AnnotationList2D)
             constraint_data = constraint.as_array()
             if len(constraint_data) > 0:
@@ -148,11 +150,13 @@ def get_atom_array_style_cmd(
                     i, j = atom_ids[idx_i], atom_ids[idx_j]
                     # ... if we have a stack, we grab the last frame for the distance computation
                     if isinstance(atom_array, struc.AtomArrayStack):
-                        distance = struc.distance(
-                            atom_array[0, idx_i], atom_array[0, idx_j]
+                        distance = float(
+                            struc.distance(atom_array[0][idx_i], atom_array[0][idx_j])
                         )
                     else:
-                        distance = struc.distance(atom_array[idx_i], atom_array[idx_j])
+                        distance = float(
+                            struc.distance(atom_array[idx_i], atom_array[idx_j])
+                        )
 
                     distance_name = f"d{idx_i}-{idx_j}_{value:.2f}_{distance:.2f}"
                     distance_commands.extend(

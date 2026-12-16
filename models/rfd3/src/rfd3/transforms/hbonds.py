@@ -1,4 +1,4 @@
-from typing import Any, Literal, Tuple
+from typing import Any, Literal, Tuple, cast
 
 import biotite.structure as struc
 import hydride
@@ -72,7 +72,7 @@ def add_hydrogen_atom_positions(
         fields_to_copy_from_residue_if_present: list[str],
     ) -> AtomArray:
         """Copy specified annotations residue-wise from one AtomArray to another. Updates annotations in-place."""
-        residue_starts = struc.get_residue_starts(arr_to_copy_from)
+        residue_starts: np.ndarray = struc.get_residue_starts(arr_to_copy_from)
         residue_starts_atom_array = arr_to_copy_from[residue_starts]
         annot = {
             item: getattr(residue_starts_atom_array, item)
@@ -98,6 +98,7 @@ def add_hydrogen_atom_positions(
         atom_array.coord = coords
         return atom_array, nan_mask
 
+    ret_array: AtomArray | AtomArrayStack
     if isinstance(array, AtomArrayStack):
         updated_arrays = []
         for old_arr in array:
@@ -283,7 +284,8 @@ class CalculateHbonds(Transform):
         atom_array: AtomArray = data["atom_array"]
 
         try:
-            atom_array = add_hydrogen_atom_positions(atom_array)
+            # (returns the input's type: an AtomArray here)
+            atom_array = cast(AtomArray, add_hydrogen_atom_positions(atom_array))
 
         except Exception as e:
             print(
@@ -309,16 +311,22 @@ class CalculateHbonds(Transform):
             selection2_chain_types = SELECTION_NONPROTEIN
             separate_selections_for_motif_and_diffused = False
 
-        selection1 = np.isin(atom_array.chain_type, selection1_chain_types)
-        selection2 = np.isin(atom_array.chain_type, selection2_chain_types)
+        selection1 = np.isin(
+            atom_array.get_annotation("chain_type"), selection1_chain_types
+        )
+        selection2 = np.isin(
+            atom_array.get_annotation("chain_type"), selection2_chain_types
+        )
 
         # Optionally restrict to Hbonds between motif and diffused regions
         if separate_selections_for_motif_and_diffused:
-            selection1 = selection1 & atom_array.is_motif_atom
-            selection2 = selection2 & ~atom_array.is_motif_atom
+            selection1 = selection1 & atom_array.get_annotation("is_motif_atom")
+            selection2 = selection2 & ~atom_array.get_annotation("is_motif_atom")
         else:
             # Include fixed motif atoms for hbond calculations
-            selection2 |= np.array(atom_array.is_motif_atom, dtype=bool)
+            selection2 |= np.array(
+                atom_array.get_annotation("is_motif_atom"), dtype=bool
+            )
             selection1 = ~selection2
 
         hbonds, hbond_types, atom_array = calculate_hbonds(
@@ -344,10 +352,10 @@ class CalculateHbonds(Transform):
         # Subsample if hbond_subsample is set and number of atoms is bigger than 3
         final_hbond_types = hbond_types
         final_hbond_types[:, 0] = final_hbond_types[:, 0] * np.array(
-            atom_array.is_motif_atom
+            atom_array.get_annotation("is_motif_atom")
         )
         final_hbond_types[:, 1] = final_hbond_types[:, 1] * np.array(
-            atom_array.is_motif_atom
+            atom_array.get_annotation("is_motif_atom")
         )
 
         if data["conditions"]["hbond_subsample"] and np.sum(hbond_types) > 3:
@@ -369,7 +377,7 @@ class CalculateHbonds(Transform):
         log_dict["hbond_subsample_atoms"] = final_hbond_types.sum()
 
         # Remove hydrogens after processing
-        atom_array = remove_hydrogens(atom_array)
+        atom_array = cast(AtomArray, remove_hydrogens(atom_array))
         data["log_dict"] = log_dict
         data["atom_array"] = atom_array
         return data

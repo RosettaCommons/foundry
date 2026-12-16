@@ -9,7 +9,6 @@ from typing import Any, Literal, TextIO, cast
 import pandas as pd
 import torch
 import torch.distributed as dist
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.ml.preprocessing.msa.finding import (
     get_msa_depth_and_ext_from_folder,
     get_msa_dirs_from_env,
@@ -22,7 +21,9 @@ from torch.utils.data import DataLoader
 from rf3._core.inference_engines.base import BaseInferenceEngine
 from rf3._core.metrics.metric import MetricManager
 from rf3._core.model.layers.attention import validate_attention_backend
+from rf3._core.utils.cif_io import write_cif
 from rf3._core.utils.ddp import RankedLogger
+from rf3._core.utils.device import to_device
 from rf3.model.layers.attention import TriangleAttention
 from rf3.model.layers.inference_kernels import enable_exact_kernels
 from rf3.model.RF3 import ShouldEarlyStopFn
@@ -134,11 +135,11 @@ class RF3Output:
         base_path = out_dir / sample_name
 
         # Save structure
-        to_cif_file(
+        write_cif(
             self.atom_array,
             Path(f"{base_path}_model"),
             file_type=file_type,
-            include_entity_poly=False,
+            include_entity_categories=False,
         )
 
         # Save summary_confidences.json
@@ -186,11 +187,11 @@ def dump_top_ranked_outputs(
     )
 
     # Save top-ranked model at top level
-    to_cif_file(
+    write_cif(
         best_output.atom_array,
         out_dir / f"{example_id}_model",
         file_type=file_type,
-        include_entity_poly=False,
+        include_entity_categories=False,
     )
 
     # Save top-ranked summary_confidences at top level
@@ -406,7 +407,9 @@ class RF3InferenceEngine(BaseInferenceEngine):
 
         return cfg
 
-    def run(
+    # Accepts InferenceInput(s) but not the base class's dict inputs, so the override
+    # is intentionally narrower than the base signature.
+    def run(  # type: ignore[override]
         self,
         inputs: (
             InferenceInput
@@ -505,7 +508,8 @@ class RF3InferenceEngine(BaseInferenceEngine):
                     template_selection=template_selection,
                     ground_truth_conformer_selection=ground_truth_conformer_selection,
                 )
-                for i, arr in enumerate(inputs)
+                # `all(isinstance(...))` guarantees the element type but mypy can't infer it.
+                for i, arr in enumerate(cast(list[AtomArray], inputs))
             ]
         elif isinstance(inputs, (str, Path)) or (
             isinstance(inputs, list) and isinstance(inputs[0], (str, Path))
@@ -587,7 +591,7 @@ class RF3InferenceEngine(BaseInferenceEngine):
 
             # Model inference
             with torch.no_grad():
-                pipeline_output = self.trainer.fabric.to_device(pipeline_output)
+                pipeline_output = to_device(pipeline_output, self.trainer.fabric.device)
                 if should_early_stop_fn:
                     valid_step_outs = self.trainer.validation_step(
                         batch=pipeline_output,

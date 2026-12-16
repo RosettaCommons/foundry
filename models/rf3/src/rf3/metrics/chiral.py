@@ -118,9 +118,9 @@ def compute_chiral_metrics(
     )
 
     categories = ["polymer", "non_polymer"]
-    _polymer_mask = torch.from_numpy(ground_truth_atom_array.is_polymer).to(
-        device=chiral_feats.device
-    )
+    _polymer_mask = torch.from_numpy(
+        ground_truth_atom_array.get_annotation("is_polymer")
+    ).to(device=chiral_feats.device)
     # (Only consider non-NaN coordinates in the ground truth, since otherwise we can't compare dihedral angles)
     _valid_coord_mask = ~torch.isnan(
         torch.from_numpy(ground_truth_atom_array.coord)

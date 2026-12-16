@@ -2,8 +2,6 @@
 Virtual-atom transforms for Atom14
 """
 
-from typing import cast
-
 import biotite.structure as struc
 import numpy as np
 from atomworks.io.utils.atom_array_plus import insert_atoms
@@ -32,7 +30,7 @@ from rfd3na.transforms.util_transforms import (
 
 
 def map_to_association_scheme(
-    atom_names: list | str, res_name: str, scheme="atom14", ATOM_NAMES=None
+    atom_names: list | str | np.ndarray, res_name: str, scheme="atom14", ATOM_NAMES=None
 ):
     """
     Maps a list of names to the atom14 naming scheme for that particular name (within a specific residue)
@@ -255,16 +253,24 @@ class PadTokensWithVirtualAtoms(Transform):
                     pad_array = struc.array([pad_atoms] * n_pad)
 
                     # ... Change occupancy | if any atom in the token has occupancy, set to 1.0
-                    occ = 1.0 if pad_atoms.occupancy.sum() > 0.0 else 0.0
+                    occ = 1.0 if np.sum(pad_atoms.occupancy) > 0.0 else 0.0
                     pad_array.occupancy = np.full(n_pad, occ)
 
                     # ... Even if the input pad_atoms are all motif, we don't ever want padded atoms to be motif
-                    pad_array.is_motif_atom = np.zeros(n_pad, dtype=bool)
+                    # (only if the annotation exists: assigning `pad_array.is_motif_atom`
+                    # when it does not set a plain attribute that is discarded)
+                    if "is_motif_atom" in pad_array.get_annotation_categories():
+                        pad_array.set_annotation(
+                            "is_motif_atom", np.zeros(n_pad, dtype=bool)
+                        )
 
                     # ... Pad_atoms should never inherit fixed state
                     if data["is_inference"]:
-                        pad_array.is_motif_atom_with_fixed_coord = np.zeros(
-                            n_pad, dtype=token.is_motif_atom_with_fixed_coord.dtype
+                        pad_array.set_annotation(
+                            "is_motif_atom_with_fixed_coord",
+                            np.zeros(
+                                n_pad, dtype=token.is_motif_atom_with_fixed_coord.dtype
+                            ),
                         )
 
                     # Handle multidimensional annotations
@@ -302,10 +308,7 @@ class PadTokensWithVirtualAtoms(Transform):
                 "gt_atom_name", np.empty(len(atom_array_padded), dtype="U4")
             )
 
-        # This is a one-body annotation; AW3 also types two-body accessors here.
-        gt_atom_names = cast(
-            np.ndarray, atom_array_padded.get_annotation("gt_atom_name")
-        )
+        gt_atom_names = atom_array_padded.get_annotation("gt_atom_name")
 
         # Second pass: process tokens with proper atom name assignment after padding
         # Get updated token starts after padding

@@ -269,7 +269,7 @@ def calculate_hb_counts(
                     (atom_array.atom_name == d_atom_name)
                     & (atom_array.res_name == d_resn)
                     & (atom_array.res_id == d_resi)
-                    & (atom_array.chain_iid == d_chain_iid)
+                    & (atom_array.get_annotation("chain_iid") == d_chain_iid)
                 )
                 # d_atm = atom_array[d_mask]
                 # d_idx = d_atm.token_id
@@ -299,7 +299,7 @@ def calculate_hb_counts(
                     (atom_array.atom_name == a_atom_name)
                     & (atom_array.res_name == a_resn)
                     & (atom_array.res_id == a_resi)
-                    & (atom_array.chain_iid == a_chain_iid)
+                    & (atom_array.get_annotation("chain_iid") == a_chain_iid)
                 )
                 a_idx = token_level_data["resi2index"].get(
                     f"{a_chain_iid}__{a_resi}", None
@@ -364,8 +364,9 @@ def find_planar_positions(
         unique residue position to its list of planar sidechain atom names.
     """
     unique_positions_list = []
-    for atm in atom_array:
-        pos_id = (atm.chain_iid, atm.res_id, atm.res_name)
+    chain_iids = atom_array.get_annotation("chain_iid")
+    for i, atm in enumerate(atom_array):
+        pos_id = (chain_iids[i], atm.res_id, atm.res_name)
         if pos_id not in unique_positions_list:
             unique_positions_list.append(pos_id)
 
@@ -375,7 +376,7 @@ def find_planar_positions(
     # for chain_iid, res_id in unique_positions_list:
     for chain_iid, res_id, res_name in unique_positions_list:
         mask = (
-            (atom_array.chain_iid == chain_iid)
+            (atom_array.get_annotation("chain_iid") == chain_iid)
             & (atom_array.res_id == res_id)
             & (atom_array.res_name == res_name)
         )
@@ -551,7 +552,7 @@ def get_token_level_metadata(
 
     # Use residue starts (not token starts) so atomized atoms within one residue
     # map to a single NA-SS position.
-    token_starts = struc.get_residue_starts(atom_array)
+    token_starts: np.ndarray = struc.get_residue_starts(atom_array)
     token_level_array = atom_array[token_starts]
 
     token_index = np.arange(len(token_starts))
@@ -589,37 +590,42 @@ def get_token_level_metadata(
     S_stop_atom_list: list[str | None] = []
     sc_planarity_list: list[bool] = []
 
+    token_chain_iids = token_level_array.get_annotation("chain_iid")
+    token_token_ids = token_level_array.get_annotation("token_id")
+    token_is_polymer = token_level_array.get_annotation("is_polymer")
     for i, atm in enumerate(token_level_array):
         chain_list.append(atm.chain_id)
-        chain_iid_list.append(atm.chain_iid)
+        chain_iid_list.append(token_chain_iids[i])
         resi_list.append(int(atm.res_id))
         ind_list.append(int(i))
         res_name_list.append(atm.res_name)
-        token_id_list.append(str(atm.token_id))
+        token_id_list.append(str(token_token_ids[i]))
 
-        if atm.is_polymer and (atm.res_name in HAS_PLANAR_SC.keys()):
+        if token_is_polymer[i] and (atm.res_name in HAS_PLANAR_SC.keys()):
             sc_planarity_list.append(bool(HAS_PLANAR_SC[atm.res_name]))
         else:
             sc_planarity_list.append(False)
 
         # representative & sugar-edge atoms
-        if is_glycine(atm.res_name) | is_protein_unknown(atm.res_name):
+        if is_glycine(np.asarray(atm.res_name)) | is_protein_unknown(
+            np.asarray(atm.res_name)
+        ):
             rep_atom_i = "CA"
             S_start_atom_i = None
             S_stop_atom_i = None
-        elif is_standard_aa_not_glycine(atm.res_name):
+        elif is_standard_aa_not_glycine(np.asarray(atm.res_name)):
             rep_atom_i = "CA"
             S_start_atom_i = "CA"
             S_stop_atom_i = "CB"
-        elif is_pyrimidine(atm.res_name):
+        elif is_pyrimidine(np.asarray(atm.res_name)):
             rep_atom_i = "C1'"
             S_start_atom_i = "C1'"
             S_stop_atom_i = "O2"
-        elif is_purine(atm.res_name):
+        elif is_purine(np.asarray(atm.res_name)):
             rep_atom_i = "C1'"
             S_start_atom_i = "C1'"
             S_stop_atom_i = "N3"
-        elif is_unknown_nucleotide(atm.res_name):
+        elif is_unknown_nucleotide(np.asarray(atm.res_name)):
             rep_atom_i = "C1'"
             S_start_atom_i = None
             S_stop_atom_i = None
@@ -771,7 +777,7 @@ def add_token_level_geometry_data(
         has_planar_sc.append(bool(len(planar_atoms_i) >= 4))
 
         atom_array_i = atom_array[
-            (atom_array.chain_iid == c) & (atom_array.res_id == r)
+            (atom_array.get_annotation("chain_iid") == c) & (atom_array.res_id == r)
         ]
 
         planar_coords_i: list[list[float]] = []
@@ -1385,7 +1391,9 @@ def annotate_na_ss(
     residue_start_end = np.concatenate([token_starts, [atom_array.array_length()]])
     token_level_array = atom_array[token_starts]
     # token_id is assigned token-wise and matches get_token_starts() segmentation.
-    token_ids: list[int] = [int(t) for t in list(token_level_array.token_id)]
+    token_ids: list[int] = [
+        int(t) for t in list(token_level_array.get_annotation("token_id"))
+    ]
     token_res_names: list[str] = [str(rn) for rn in list(token_level_array.res_name)]
 
     # Compute basepairs on the token graph (respecting NA_only/planar_only filtering)
@@ -1489,7 +1497,7 @@ def annotate_na_ss(
 
     # Build residue-level annotation first, then spread to all atoms in each residue.
     if (not overwrite) and ("bp_partners" in atom_array.get_annotation_categories()):
-        existing_ann = atom_array.bp_partners
+        existing_ann = atom_array.get_annotation("bp_partners")
         if len(existing_ann) != len(atom_array):
             raise ValueError("Existing bp_partners annotation has wrong length")
         residue_bp_partners = np.empty(len(token_starts), dtype=object)
@@ -1556,7 +1564,12 @@ def annotate_na_ss(
         # A residue is treated as atomized if any atom in the residue carries atomize=True.
         if "atomize" in atom_array.get_annotation_categories():
             residue_is_atomized = bool(
-                np.any(np.asarray(atom_array.atomize[int(start) : stop], dtype=bool))
+                np.any(
+                    np.asarray(
+                        atom_array.get_annotation("atomize")[int(start) : stop],
+                        dtype=bool,
+                    )
+                )
             )
         else:
             residue_is_atomized = False
@@ -1650,12 +1663,14 @@ def annotate_na_ss_from_specification(
     spec = specification or {}
     token_starts = get_token_starts(atom_array)
     token_level_array = atom_array[token_starts]
-    token_ids: list[int] = [int(t) for t in list(token_level_array.token_id)]
+    token_ids: list[int] = [
+        int(t) for t in list(token_level_array.get_annotation("token_id"))
+    ]
     n_tokens = len(token_starts)
 
     # Prepare/overwrite annotation array
     if (not overwrite) and ("bp_partners" in atom_array.get_annotation_categories()):
-        bp_partners_ann = atom_array.bp_partners
+        bp_partners_ann = atom_array.get_annotation("bp_partners")
         if len(bp_partners_ann) != len(atom_array):
             raise ValueError("Existing bp_partners annotation has wrong length")
     else:
@@ -1665,7 +1680,9 @@ def annotate_na_ss_from_specification(
     # Build chain/res -> token index map for region/position specs.
     # Accept both chain_iid-like keys (e.g. "A_1") and plain chain IDs (e.g. "A")
     # so CLI/json specs like "A1,B3" work reliably in inference.
-    chain_iid_list: list[str] = [str(atm.chain_iid) for atm in token_level_array]
+    chain_iid_list: list[str] = [
+        str(x) for x in token_level_array.get_annotation("chain_iid")
+    ]
     chain_id_list: list[str] = [str(atm.chain_id) for atm in token_level_array]
     resi_list: list[int] = [int(atm.res_id) for atm in token_level_array]
     chain_res_to_tok: dict[tuple[str, int], int] = {}
