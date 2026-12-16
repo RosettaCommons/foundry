@@ -9,13 +9,13 @@ from typing import Dict, List, Optional, cast
 
 import torch
 import yaml
-from atomworks.io.utils.io_utils import to_cif_file
 from biotite.structure import AtomArray, AtomArrayStack
 from toolz import merge_with
 
 from rfd3na._core.common import exists
 from rfd3na._core.inference_engines.base import BaseInferenceEngine
 from rfd3na._core.utils.alignment import weighted_rigid_align
+from rfd3na._core.utils.cif_io import write_cif
 from rfd3na._core.utils.ddp import RankedLogger
 from rfd3na.constants import SAVED_CONDITIONING_ANNOTATIONS
 from rfd3na.inference.datasets import (
@@ -102,11 +102,11 @@ class RFD3Output:
     ):
         base_path = os.path.join(out_dir, self.example_id)
         base_path = Path(base_path).absolute()
-        to_cif_file(
+        write_cif(
             self.atom_array,
             base_path,
             file_type="cif.gz",
-            include_entity_poly=False,
+            include_entity_categories=False,
             extra_fields=SAVED_CONDITIONING_ANNOTATIONS,
         )
         if self.metadata:
@@ -117,19 +117,19 @@ class RFD3Output:
         prefix = str(base_path)[:-1].rstrip("_model_")
         suffix = str(base_path)[-1]
         if self.denoised_trajectory_stack is not None:
-            to_cif_file(
+            write_cif(
                 self.denoised_trajectory_stack,
                 "_denoised_model_".join([prefix, suffix]),
                 file_type="cif.gz",
-                include_entity_poly=False,
+                include_entity_categories=False,
             )
 
         if self.noisy_trajectory_stack is not None:
-            to_cif_file(
+            write_cif(
                 self.noisy_trajectory_stack,
                 "_noisy_model_".join([prefix, suffix]),
                 file_type="cif.gz",
-                include_entity_poly=False,
+                include_entity_categories=False,
             )
 
         if verbose:

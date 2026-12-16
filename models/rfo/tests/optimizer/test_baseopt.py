@@ -9,7 +9,7 @@ from atomworks.io.tools.inference import (
     build_msa_paths_by_chain_id_from_component_list,
     components_to_atom_array,
 )
-from atomworks.io.utils.io_utils import to_cif_file
+from rfo._core.utils.cif_io import write_cif
 from rfo.backprop.optimizer.folding_model.modelhub_grad import ModelhubGradient
 from rfo.backprop.tools.af3 import cif2input
 from rfo.backprop.tools.utils import ensure_probability
@@ -147,7 +147,7 @@ if __name__ == "__main__":
                     )
 
                     input_cif = temp_dir / f"{input_file.stem}.cif"
-                    save_path = to_cif_file(
+                    save_path = write_cif(
                         atom_array,
                         input_cif,
                         extra_categories={

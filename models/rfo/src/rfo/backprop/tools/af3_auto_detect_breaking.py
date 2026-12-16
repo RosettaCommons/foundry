@@ -14,12 +14,12 @@ from atomworks.io.tools.inference import (
     build_msa_paths_by_chain_id_from_component_list,
     components_to_atom_array,
 )
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.io.utils.query import AtomSelectionStack
 from atomworks.ml.encoding_definitions import AF3SequenceEncoding
 from atomworks.ml.transforms.template import add_input_file_template
 from Bio.PDB.MMCIF2Dict import MMCIF2Dict
 
+from rfo._core.utils.cif_io import write_cif
 from rfo.backprop.tools.datahub_custom import featurize_templates_like_af3_custom
 
 from .utils import write_json
@@ -147,7 +147,7 @@ def seq2cif(seq, add_info=None, protein_mask=None, out_file=None):
     )
     msa_paths_by_chain_id = build_msa_paths_by_chain_id_from_component_list(components)
     # save the spoofed CIF file
-    save_path = to_cif_file(
+    save_path = write_cif(
         atom_array,
         out_file,
         extra_categories={"msa_paths_by_chain_id": msa_paths_by_chain_id}
@@ -364,7 +364,7 @@ def input_cif_prep(path, temp_dir="./temp"):
             temp_dir = Path(temp_dir)
             temp_dir.mkdir(parents=True, exist_ok=True)
             cif_path = temp_dir / f"{path.stem}.cif"
-            save_path = to_cif_file(
+            save_path = write_cif(
                 atom_array,
                 cif_path,
                 extra_categories={"msa_paths_by_chain_id": msa_paths_by_chain_id}

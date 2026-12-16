@@ -7,12 +7,12 @@ from typing import Dict, cast
 import biotite.structure as struc
 import numpy as np
 from atomworks.constants import STANDARD_AA
-from atomworks.io.utils.io_utils import to_cif_file
 from atomworks.ml.encoding_definitions import AF3SequenceEncoding
 from atomworks.ml.utils.token import (
     get_token_starts,
 )
 from rfd3._core.common import exists
+from rfd3._core.utils.cif_io import write_cif
 from rfd3._core.utils.components import (
     fetch_mask_from_component,
     fetch_mask_from_idx,
@@ -948,6 +948,6 @@ def create_atom_array_from_design_specification_legacy(
         atom_array.del_annotation("atom_id")
 
     if out_path is not None:
-        to_cif_file(atom_array, out_path, extra_fields=INFERENCE_ANNOTATIONS)
+        write_cif(atom_array, out_path, extra_fields=INFERENCE_ANNOTATIONS)
 
     return atom_array
