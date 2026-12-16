@@ -307,11 +307,14 @@ class PadTokensWithVirtualAtoms(Transform):
         rep_idxs = rep_idx_per_token[pad_token_idxs]
 
         # ... Expand to desired number of atoms (mirrors the annotation order and
-        # dtypes of the patched `struc.array`, which `atomworks` installs)
+        # dtypes of the patched `struc.array`, which `atomworks` installs). The
+        # order must be `atom_array`'s: Biotite 2's `concatenate` collects the
+        # common annotations in a set, so the order of `pad_array` can leak into
+        # the annotation order of the result.
         src_idxs = np.repeat(rep_idxs, n_pad)
         n_total = len(src_idxs)
         pad_array = struc.AtomArray(n_total)
-        for annotation in sorted(atom_array.get_annotation_categories()):
+        for annotation in atom_array.get_annotation_categories():
             if annotation == "element":
                 values = np.full(n_total, VIRTUAL_ATOM_ELEMENT_NAME)
             else:
