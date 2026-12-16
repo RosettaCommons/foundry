@@ -26,6 +26,7 @@ from rf3.utils.io import build_stack_from_atom_array_and_batched_coords
 from rf3.utils.predicted_error import compile_af3_confidence_outputs
 
 from rfo._core.utils.ddp import RankedLogger, set_accelerator_based_on_availability
+from rfo._core.utils.device import to_device
 from rfo.backprop.inference_pipeline.optimization_forward import optimization_forward
 from rfo.backprop.tools.af3 import cif2input
 from rfo.backprop.tools.loss import (
@@ -683,11 +684,7 @@ class AF3InferencePipeline:
 
     def _to_device(self, data: Dict) -> Dict:
         """Move data to device."""
-        import tree
-
-        return tree.map_structure(
-            lambda x: x.to(self.device) if hasattr(x, "to") else x, data
-        )
+        return to_device(data, self.device)
 
     def run_inference(
         self,

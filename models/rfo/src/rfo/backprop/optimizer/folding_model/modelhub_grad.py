@@ -2,12 +2,12 @@ import logging
 import tempfile
 
 import torch
-import tree
 from atomworks.ml.encoding_definitions import AF3SequenceEncoding
 from rf3.metrics.metric_utils import create_interface_masks_2d
 from rf3.utils.io import build_stack_from_atom_array_and_batched_coords
 from torch.optim.lr_scheduler import ExponentialLR
 
+from rfo._core.utils.device import to_device
 from rfo.backprop.inference_pipeline.af3_inference_pipeline import AF3InferencePipeline
 from rfo.backprop.tools.af3 import cif2input_with_template, decode_restype, seq2cif
 from rfo.backprop.tools.loss import unbin_logits
@@ -101,15 +101,9 @@ class ModelhubGradient:
                 )
             )
 
-        new_net_input = tree.map_structure(
-            lambda x: x.to(self.device) if hasattr(x, "to") else x, new_net_input
-        )
-        new_confidence_feats = tree.map_structure(
-            lambda x: x.to(self.device) if hasattr(x, "to") else x, new_confidence_feats
-        )
-        new_pipeline_output = tree.map_structure(
-            lambda x: x.to(self.device) if hasattr(x, "to") else x, new_pipeline_output
-        )
+        new_net_input = to_device(new_net_input, self.device)
+        new_confidence_feats = to_device(new_confidence_feats, self.device)
+        new_pipeline_output = to_device(new_pipeline_output, self.device)
 
         return new_net_input, new_confidence_feats, new_pipeline_output, inputs
 

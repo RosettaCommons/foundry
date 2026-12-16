@@ -7,7 +7,6 @@ from pathlib import Path
 
 import numpy as np
 import torch
-import tree
 from atomworks.constants import DICT_THREE_TO_ONE
 from atomworks.io.parser import ParseConfig, parse
 from atomworks.io.tools.inference import (
@@ -20,6 +19,7 @@ from atomworks.ml.transforms.template import add_input_file_template
 from Bio.PDB.MMCIF2Dict import MMCIF2Dict
 
 from rfo._core.utils.cif_io import write_cif
+from rfo._core.utils.device import to_device
 from rfo.backprop.tools.datahub_custom import featurize_templates_like_af3_custom
 
 from .utils import write_json
@@ -322,15 +322,9 @@ def cif2input(cif, pipeline, device="cpu", handle_chain_breaks=True):
                 "chain_iid_token_lvl"
             ]
 
-    network_input = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, network_input
-    )
-    confidence_feats = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, confidence_feats
-    )
-    pipeline_output = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, pipeline_output
-    )
+    network_input = to_device(network_input, device)
+    confidence_feats = to_device(confidence_feats, device)
+    pipeline_output = to_device(pipeline_output, device)
 
     return network_input, confidence_feats, pipeline_output
 
@@ -600,15 +594,9 @@ def cif2input_with_template(
         if "chain_iid_token_lvl" in gt:
             confidence_feats["chain_iid_token_lvl"] = gt["chain_iid_token_lvl"]
 
-    network_input = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, network_input
-    )
-    confidence_feats = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, confidence_feats
-    )
-    pipeline_output = tree.map_structure(
-        lambda x: x.to(device) if hasattr(x, "to") else x, pipeline_output
-    )
+    network_input = to_device(network_input, device)
+    confidence_feats = to_device(confidence_feats, device)
+    pipeline_output = to_device(pipeline_output, device)
 
     return network_input, confidence_feats, pipeline_output
 
