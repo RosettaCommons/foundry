@@ -57,14 +57,14 @@ class UnresolvedRegionRASA(Metric):
 
         # find unresolved regions
         # (polymer atoms with occupancy 0.0)
-        atoms_to_score_unresolved = ground_truth_atom_array_stack.is_polymer & (
-            ground_truth_atom_array_stack.occupancy == 0.0
-        )
+        atoms_to_score_unresolved = ground_truth_atom_array_stack.get_annotation(
+            "is_polymer"
+        ) & (ground_truth_atom_array_stack.occupancy == 0.0)
 
         # find resolved regions (polymer atoms with occupancy > 0.0)
-        atoms_to_score_resolved = ground_truth_atom_array_stack.is_polymer & (
-            ground_truth_atom_array_stack.occupancy > 0.0
-        )
+        atoms_to_score_resolved = ground_truth_atom_array_stack.get_annotation(
+            "is_polymer"
+        ) & (ground_truth_atom_array_stack.occupancy > 0.0)
 
         unresolved_rasas = []
         resolved_rasas = []

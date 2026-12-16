@@ -49,8 +49,8 @@ class ComparisonConfig:
         """Create a token-by-token mask indiciating which 2D pairs satisfy the ComparisonConfig's conditions."""
         type_masks = {
             "all": np.ones(len(token_rep_atom_array), dtype=bool),
-            "atomized": token_rep_atom_array.atomize,
-            "non_atomized": ~token_rep_atom_array.atomize,
+            "atomized": token_rep_atom_array.get_annotation("atomize"),
+            "non_atomized": ~token_rep_atom_array.get_annotation("atomize"),
         }
         # Create token pair mask
         if self.token_a == self.token_b:
@@ -67,7 +67,8 @@ class ComparisonConfig:
         # Apply relationship constraint
         if self.relationship != "all":
             intra_mask = np.equal.outer(
-                token_rep_atom_array.pn_unit_iid, token_rep_atom_array.pn_unit_iid
+                token_rep_atom_array.get_annotation("pn_unit_iid"),
+                token_rep_atom_array.get_annotation("pn_unit_iid"),
             )
             if self.relationship == "intra":
                 # Same chain ("intra")

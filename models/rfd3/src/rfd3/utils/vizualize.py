@@ -95,8 +95,8 @@ def get_atom_array_style_cmd(
         )
 
     # Style atoms marked for "atomize" if present
-    if "atomize" in annotations and atom_array.atomize.any():
-        atomize_ids = np.where(atom_array.atomize)[0]
+    if "atomize" in annotations and atom_array.get_annotation("atomize").any():
+        atomize_ids = np.where(atom_array.get_annotation("atomize"))[0]
         atomize_ids = atom_ids[atomize_ids]
         commands.extend(
             [

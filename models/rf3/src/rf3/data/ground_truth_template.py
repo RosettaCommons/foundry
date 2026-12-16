@@ -288,7 +288,8 @@ def featurize_noised_ground_truth_as_template_distogram(
     # `allowed_chain_types=None` disables conditioning; np.isin against an empty list
     # yields the same all-False mask as the historical `np.isin(..., None)`.
     tokens_with_supported_chain_types_mask = np.isin(
-        atom_array.chain_type[center_token_mask], allowed_chain_types or []
+        atom_array.get_annotation("chain_type")[center_token_mask],
+        allowed_chain_types or [],
     )  # [n_token] (bool)
 
     # ... and mask of tokens with resolved center atoms
@@ -342,8 +343,8 @@ def featurize_noised_ground_truth_as_template_distogram(
     if np.random.rand() > p_provide_inter_molecule_distances:
         # Create a mask of tokens that belong to different molecules
         is_inter_molecule = (
-            atom_array.molecule_id[center_token_mask][:, None]
-            != atom_array.molecule_id[center_token_mask]
+            atom_array.get_annotation("molecule_id")[center_token_mask][:, None]
+            != atom_array.get_annotation("molecule_id")[center_token_mask]
         )
 
         # ... mask inter-molecule distances

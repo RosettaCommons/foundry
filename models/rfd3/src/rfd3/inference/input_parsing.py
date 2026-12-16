@@ -1318,8 +1318,8 @@ def _add_backbone_bonds_for_nonstandard_residues(
         if atom_array_accum.res_id[next_start] - atom_array_accum.res_id[start] > 1:
             continue
         if "transformation_id" in annotations and (
-            atom_array_accum.transformation_id[start]
-            != atom_array_accum.transformation_id[next_start]
+            atom_array_accum.get_annotation("transformation_id")[start]
+            != atom_array_accum.get_annotation("transformation_id")[next_start]
         ):
             continue
         first_type = get_chem_comp_type(atom_array_accum.res_name[start])

@@ -743,12 +743,16 @@ class InferenceInputDataset(Dataset):
                 inf_input.atom_array = add_global_token_id_annotation(
                     inf_input.atom_array
                 )
-                num_tokens = len(np.unique(inf_input.atom_array.token_id))
+                num_tokens = len(
+                    np.unique(inf_input.atom_array.get_annotation("token_id"))
+                )
 
                 # remove the token_id annotation since the pipeline may not be expecting it
                 inf_input.atom_array.del_annotation("token_id")
             else:
-                num_tokens = len(np.unique(inf_input.atom_array.token_id))
+                num_tokens = len(
+                    np.unique(inf_input.atom_array.get_annotation("token_id"))
+                )
             atom_array_token_lens.append(num_tokens)
         self.data = pd.DataFrame({self.key_to_balance: atom_array_token_lens})
 

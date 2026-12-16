@@ -327,12 +327,21 @@ class PadTokensWithVirtualAtoms(Transform):
         pad_array.occupancy = np.repeat(occ, n_pad)
 
         # ... Even if the input pad_atoms are all motif, we don't ever want padded atoms to be motif
-        pad_array.is_motif_atom = np.zeros(n_total, dtype=bool)
+        # (only if the annotation exists: assigning `pad_array.is_motif_atom` when it
+        # does not set a plain attribute that is discarded, so it was never created)
+        if "is_motif_atom" in pad_array.get_annotation_categories():
+            pad_array.set_annotation("is_motif_atom", np.zeros(n_total, dtype=bool))
 
         # ... Pad_atoms should never inherit fixed state
         if is_inference:
-            pad_array.is_motif_atom_with_fixed_coord = np.zeros(
-                n_total, dtype=atom_array.is_motif_atom_with_fixed_coord.dtype
+            pad_array.set_annotation(
+                "is_motif_atom_with_fixed_coord",
+                np.zeros(
+                    n_total,
+                    dtype=atom_array.get_annotation(
+                        "is_motif_atom_with_fixed_coord"
+                    ).dtype,
+                ),
             )
 
         # ... Handle multidimensional annotations

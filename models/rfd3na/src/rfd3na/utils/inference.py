@@ -395,12 +395,16 @@ def infer_ori_from_hotspots(atom_array: struc.AtomArray):
     assert (
         "is_atom_level_hotspot" in atom_array.get_annotation_categories()
     ), "Atom array must contain 'is_atom_level_hotspot' annotation to infer ori from hotspots."
-    hotspot_atom_array = atom_array[atom_array.is_atom_level_hotspot.astype(bool)]
+    hotspot_atom_array = atom_array[
+        atom_array.get_annotation("is_atom_level_hotspot").astype(bool)
+    ]
     hotspot_com = hotspot_atom_array.coord.mean(axis=0)
 
     # We can only perform distance computations on atoms with non-NaN coordinates
     nan_coords_mask = np.any(np.isnan(atom_array.coord), axis=1)
-    motif_mask = atom_array.is_motif_atom_with_fixed_coord.astype(bool)
+    motif_mask = atom_array.get_annotation("is_motif_atom_with_fixed_coord").astype(
+        bool
+    )
     non_nan_motif_atom_array = atom_array[~nan_coords_mask & motif_mask]
     if non_nan_motif_atom_array.array_length() == 0:
         raise ValueError(
@@ -532,7 +536,7 @@ def spoof_helical_bundle_ss_conditioning_fn(atom_array: struc.AtomArray):
     # Compute islands within the subset that is diffused and has secondary structure types.
     token_level_array = atom_array[get_token_starts(atom_array)]
     is_diffused_atom_token_level = ~(
-        token_level_array.is_motif_atom_with_fixed_coord.astype(bool)
+        token_level_array.get_annotation("is_motif_atom_with_fixed_coord").astype(bool)
     )
 
     # My reason for sampling from 3-7 is that I don't want to restrict the model too heavily since this is

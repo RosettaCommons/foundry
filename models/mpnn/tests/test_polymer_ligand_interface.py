@@ -219,7 +219,7 @@ class TestPolymerLigandInterface:
         interface_computer = ComputePolymerLigandInterface(distance_threshold=3.0)
 
         # Should raise an error due to missing atomize annotation
-        with pytest.raises(AttributeError):
+        with pytest.raises(ValueError, match="atomize"):
             interface_computer.forward({"atom_array": atom_array})
 
     def test_identify_polymer_and_ligand_atoms(self):

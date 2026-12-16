@@ -83,10 +83,11 @@ def build_stack_from_atom_array_and_batched_coords(
     # (Otherwise, we will have ambiguous bond annotations, since only `chain_id` is used for the bond annotations)
     if (
         "transformation_id" in atom_array.get_annotation_categories()
-        and len(np.unique(atom_array_stack.transformation_id)) > 1
+        and len(np.unique(atom_array_stack.get_annotation("transformation_id"))) > 1
     ):
         new_chain_ids = np.char.add(
-            atom_array_stack.chain_id, atom_array_stack.transformation_id
+            atom_array_stack.chain_id,
+            atom_array_stack.get_annotation("transformation_id"),
         )
         atom_array_stack.set_annotation("chain_id", new_chain_ids)
 

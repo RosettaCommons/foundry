@@ -477,7 +477,9 @@ class AddIsXFeats(Transform):
         if "is_motif_token_with_fully_fixed_coord" in self.X:
             mask = apply_token_wise(
                 atom_array,
-                atom_array.is_motif_atom_with_fixed_coord.astype(bool),
+                atom_array.get_annotation("is_motif_atom_with_fixed_coord").astype(
+                    bool
+                ),
                 function=lambda x: np.all(x, axis=-1),
             )
             data["feats"]["is_motif_token_with_fully_fixed_coord"] = mask
@@ -488,12 +490,16 @@ class AddIsXFeats(Transform):
 
         if "is_ca" in self.X:
             # Split into components to handle separately
-            atom_array_indexed = atom_array[~atom_array.is_motif_atom_unindexed]
+            atom_array_indexed = atom_array[
+                ~atom_array.get_annotation("is_motif_atom_unindexed")
+            ]
             _token_rep_mask_indexed = get_af3_token_representative_masks(
                 atom_array_indexed, central_atom="CA"
             )
-            if atom_array.is_motif_atom_unindexed.any():
-                atom_array_unindexed = atom_array[atom_array.is_motif_atom_unindexed]
+            if atom_array.get_annotation("is_motif_atom_unindexed").any():
+                atom_array_unindexed = atom_array[
+                    atom_array.get_annotation("is_motif_atom_unindexed")
+                ]
 
                 # Ensure is_ca represents one and the first atom only for unindexed tokens
                 def first_nonzero(n):

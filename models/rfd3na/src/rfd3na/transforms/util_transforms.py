@@ -228,8 +228,10 @@ def add_backbone_and_sidechain_annotations(atom_array: AtomArray) -> AtomArray:
         AtomArray: The AtomArray with the added annotations.
     """
     # Get the backbone atoms
-    atomized = atom_array.atomize
-    is_protein = np.isin(atom_array.chain_type, ChainTypeInfo.PROTEINS)
+    atomized = atom_array.get_annotation("atomize")
+    is_protein = np.isin(
+        atom_array.get_annotation("chain_type"), ChainTypeInfo.PROTEINS
+    )
     backbone_atoms = ["N", "CA", "C", "O"]
     backbone_mask = np.isin(atom_array.atom_name, backbone_atoms) & is_protein
     backbone_mask = backbone_mask | atomized
@@ -272,7 +274,7 @@ def get_af3_token_representative_masks(
     unknown_protein_residue_representative_atom = (
         is_protein_unknown(atom_array.res_name)
     ) & (atom_array.atom_name == "CA")
-    atoms = atom_array.atomize
+    atoms = atom_array.get_annotation("atomize")
 
     _token_rep_mask = (
         pyrimidine_representative_atom

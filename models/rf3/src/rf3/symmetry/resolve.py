@@ -161,8 +161,8 @@ def generate_symmetry_resolution_inputs_from_atom_array(
         "molecule_iid" in atom_array.get_annotation_categories()
     ), "molecule_iid annotation required"
 
-    result["molecule_entity"] = atom_array.molecule_entity
-    result["molecule_iid"] = atom_array.molecule_iid
+    result["molecule_entity"] = atom_array.get_annotation("molecule_entity")
+    result["molecule_iid"] = atom_array.get_annotation("molecule_iid")
 
     # Extract coordinates
     coords: np.ndarray = atom_array.coord
@@ -181,7 +181,9 @@ def generate_symmetry_resolution_inputs_from_atom_array(
 
     # Extract atom to token map (like in lddt.py)
     if "token_id" in atom_array.get_annotation_categories():
-        result["atom_to_token_map"] = atom_array.token_id.astype(np.int32)
+        result["atom_to_token_map"] = atom_array.get_annotation("token_id").astype(
+            np.int32
+        )
     else:
         # This should not happen since AddGlobalTokenIdAnnotation was applied
         raise ValueError(
