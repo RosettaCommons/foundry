@@ -89,7 +89,7 @@ def test_missing_charge_is_inferred_from_ccd_without_mutating_caller(has_charge)
 
 
 def test_structure_path_input_uses_atomworks3_parser(tmp_path):
-    from atomworks.io.utils.io_utils import to_cif_file
+    from mpnn._core.utils.cif_io import write_cif
 
     atoms = components_to_atom_array([{"seq": "GLKE", "chain_id": "A"}])
     atoms.coord = (
@@ -97,7 +97,7 @@ def test_structure_path_input_uses_atomworks3_parser(tmp_path):
     )
     atoms.set_annotation("occupancy", np.ones(len(atoms)))
     path = tmp_path / "input.cif"
-    to_cif_file(atoms, path)
+    write_cif(atoms, path)
     item = MPNNInferenceInput.from_atom_array_and_dict(
         input_dict={"structure_path": str(path)}
     )
