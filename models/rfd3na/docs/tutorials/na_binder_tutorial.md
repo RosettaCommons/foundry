@@ -9,7 +9,7 @@ You will need to clone the repository to access the tutorial files. Using the `p
 
 RFD3 runs best on GPUs. It is suggested to follow this tutorial on an interactive GPU node if you have access to one.
 
-You will need the file `2r5z.pdb`. This is provided in [`foundry/models/rfd3/docs/input_pdbs`](../input_pdbs/2r5z.pdb). You can clone the [`foundry`](https://github.com/RosettaCommons/foundry) repository to easily access files related to this tutorial. 
+You will need the file `2r5z.pdb`. This is provided in [`foundry/models/rfd3/docs/input_pdbs`](../../../rfd3/docs/input_pdbs/2r5z.pdb). You can clone the [`foundry`](https://github.com/RosettaCommons/foundry) repository to easily access files related to this tutorial. 
 
 (na-learning-objectives)=
 ## Learning Objectives
